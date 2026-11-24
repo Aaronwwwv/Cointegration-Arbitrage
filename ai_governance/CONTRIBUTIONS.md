@@ -1,11 +1,16 @@
-# Contributions du groupe
+# Contributions
 
-Répartition en 3 modules distincts, 1 propriétaire par étudiant.
+The pipeline is split into 3 modules, one owner per student. Every student writes at least one entry in `PROMPT_LOG.md` and one in `AI_AUDIT.md`.
 
-| Module | Propriétaire | Périmètre |
+| Module | Owner | Scope |
 | --- | --- | --- |
-| 1. Data & Preprocessing | [À compléter] | Collecte, nettoyage, feature engineering, gestion du déséquilibre, split temporel |
-| 2. Modélisation Baseline & AutoML | [À compléter] | Modèles standards (LR, RF, XGBoost), optimisation hyperparamètres, métriques |
-| 3. Modèles avancés & Gouvernance | [À compléter] | Approches avancées (LSTM, ensemble), audit IA, rédaction AI_AUDIT et PROMPT_LOG |
+| 1. Data and preprocessing | Aaron Dinguirard | Download, cleaning, log-returns, stationarity tests (ADF, KPSS), cointegration tests on the training period, feature construction at time t, chronological split |
+| 2. Baseline and AutoML | [to assign] | Naive baselines, linear models in scikit-learn pipelines, walk-forward validation, hyperparameter search, metrics with confidence intervals |
+| 3. Advanced models and report | [to assign] | Models from Step 3 of the guidelines (ensembles, one model outside the course with a reference paper), comparison with the baseline, LaTeX report |
 
-Chaque étudiant doit avoir rédigé au moins 1 entrée dans `PROMPT_LOG.md` et 1 entrée dans `AI_AUDIT.md`.
+## Log of work per module
+
+| Date | Module | Author | Work done |
+| --- | --- | --- | --- |
+| 2026-11-24 | 1 | Aaron | Data download script, repository setup for governance files |
+| 2026-11-25 | 1, 2 | Aaron | Notebook 01 (quality checks, ADF/KPSS, correlations, Engle-Granger), notebook 02 (zero, mean, OLS and Ridge baselines on 2022), `src/features.py`, `src/metrics.py` |

@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project data: raw downloads are not versioned (re-create with src/download_data.py)
+data/*
+!data/.gitkeep
+
+# Local agent instructions and personal files
+AGENTS.md
+CLAUDE.md
