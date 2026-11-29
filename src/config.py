@@ -20,3 +20,5 @@ N_LAGS = 3  # features use returns of days t, t-1 and t-2
 def tickers() -> list[str]:
     """Tickers actually downloaded (BK may have been replaced, see metadata.json)."""
     return json.loads((RAW_DIR / "metadata.json").read_text())["tickers"]
+
+RESULTS_DIR = ROOT / "results"   # small JSON files passed between notebooks (selected hyperparameters)

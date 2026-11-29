@@ -1,0 +1,38 @@
+{
+  "mlp_raw": {
+    "regressor__net__alpha": 1000.0,
+    "regressor__net__hidden_layer_sizes": [
+      32,
+      16
+    ],
+    "regressor__net__max_iter": 200
+  },
+  "mlp_clf": {
+    "net__alpha": 10.0,
+    "net__hidden_layer_sizes": [
+      64,
+      32,
+      16
+    ],
+    "net__max_iter": 200
+  },
+  "ridge_rel": {
+    "model__alpha": 100000.0,
+    "select__k": 10
+  },
+  "grad_boosting_rel": {
+    "learning_rate": 0.01,
+    "max_depth": 2,
+    "max_iter": 100,
+    "min_samples_leaf": 200
+  },
+  "mlp_rel": {
+    "regressor__net__alpha": 100.0,
+    "regressor__net__hidden_layer_sizes": [
+      64,
+      32,
+      16
+    ],
+    "regressor__net__max_iter": 200
+  }
+}

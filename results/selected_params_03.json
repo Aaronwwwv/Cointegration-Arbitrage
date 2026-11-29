@@ -1,0 +1,39 @@
+{
+  "regression": {
+    "ridge": {
+      "model__alpha": 31622.776601683792,
+      "select__k": 10
+    },
+    "lasso": {
+      "model__alpha": 0.0031622776601683794,
+      "select__k": 5
+    },
+    "linear_svr": {
+      "regressor__model__C": 0.0001,
+      "regressor__model__epsilon": 0.0
+    },
+    "random_forest": {
+      "max_depth": 3,
+      "max_features": 0.6,
+      "min_samples_leaf": 200
+    },
+    "grad_boosting": {
+      "learning_rate": 0.01,
+      "max_depth": 3,
+      "max_iter": 100,
+      "min_samples_leaf": 200
+    }
+  },
+  "classification": {
+    "logistic": {
+      "model__C": 1e-05,
+      "select__k": 20
+    },
+    "grad_boosting_clf": {
+      "learning_rate": 0.01,
+      "max_depth": 3,
+      "max_iter": 100,
+      "min_samples_leaf": 50
+    }
+  }
+}

@@ -14,3 +14,4 @@ The pipeline is split into 3 modules, one owner per student. Every student write
 | --- | --- | --- | --- |
 | 2026-11-24 | 1 | Aaron | Data download script, repository setup for governance files |
 | 2026-11-25 | 1, 2 | Aaron | Notebook 01 (quality checks, ADF/KPSS, correlations, Engle-Granger), notebook 02 (zero, mean, OLS and Ridge baselines on 2022), `src/features.py`, `src/metrics.py` |
+| 2026-11-29 | 2, 3 | Aaron | Notebooks 03 (AutoML, walk-forward, classification), 04 (neural network, ensemble, relative target), 05 (rolling cointegration), 06 (final test 2023-2024, trading rule with costs); `src/models.py`, `src/walkforward.py`, `src/cointegration.py` |

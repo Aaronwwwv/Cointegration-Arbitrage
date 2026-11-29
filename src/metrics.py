@@ -54,3 +54,31 @@ def binomial_pvalue(y, p):
     mask = (p != 0) & (y != 0)
     hits = int(np.sum(np.sign(y[mask]) == np.sign(p[mask])))
     return float(stats.binomtest(hits, int(mask.sum()), 0.5, alternative="greater").pvalue)
+
+
+def strategy_stats(position, asset_ret, cost_bps=5.0, legs=1, periods=252):
+    """Daily P&L of holding `position` (decided at the close of t) over the return of t+1.
+
+    position: array in [-1, 1]; asset_ret: log-return of t+1 for the traded asset or spread.
+    Cost: cost_bps per unit of position change, per leg (one-way), charged on day t.
+    Returns a dict of annualised statistics and the daily P&L.
+    """
+    position, asset_ret = np.asarray(position, float), np.asarray(asset_ret, float)
+    turnover = np.abs(np.diff(np.concatenate([[0.0], position])))
+    pnl = position * asset_ret - turnover * legs * cost_bps / 1e4
+    ann_ret = pnl.mean() * periods
+    ann_vol = pnl.std(ddof=1) * np.sqrt(periods)
+    wealth = np.exp(np.cumsum(pnl))
+    mdd = float(np.max(1 - wealth / np.maximum.accumulate(wealth)))
+    return {"ann_return": ann_ret, "ann_vol": ann_vol, "sharpe": ann_ret / ann_vol if ann_vol > 0 else np.nan,
+            "max_drawdown": mdd, "avg_daily_turnover": turnover.mean()}, pnl
+
+
+def sharpe_ci(pnl, n_boot=2000, block=10, seed=42, periods=252):
+    pnl = np.asarray(pnl)
+    rng = np.random.default_rng(seed)
+    vals = []
+    for _ in range(n_boot):
+        s = pnl[_block_indices(len(pnl), block, rng)]
+        vals.append(s.mean() / s.std(ddof=1) * np.sqrt(periods))
+    return tuple(np.percentile(vals, [2.5, 97.5]))
