@@ -91,7 +91,8 @@ def diebold_mariano(y, p_model, p_ref, maxlags=None):
 
     d_t = (y_t - ref_t)^2 - (y_t - model_t)^2, positive when the model is better on day t.
     H0: E[d_t] = 0. H1 (one-sided): E[d_t] > 0, the model beats the reference.
-    The HAC variance accounts for the autocorrelation of d_t (volatility clustering).
+    The HAC variance covers the heteroskedasticity of d_t (volatility clustering) and its autocorrelation,
+    which comes mainly from persistent forecasts: against a zero reference, d_t = 2 y_t a_t - a_t^2.
     maxlags defaults to the Newey-West rule floor(4 (n/100)^(2/9)).
     Returns (mean of d, HAC t-statistic, one-sided p-value). If the two forecasts are identical
     (for example Lasso with every coefficient at 0 and the train mean), the test is undefined: (0, nan, nan).
