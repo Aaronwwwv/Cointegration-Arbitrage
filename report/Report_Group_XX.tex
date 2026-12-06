@@ -1,0 +1,345 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[english]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{enumitem}
+
+\graphicspath{{figures/}}
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+\newcommand{\toprule}{\hline\hline}
+\newcommand{\midrule}{\hline}
+\newcommand{\bottomrule}{\hline\hline}
+\newcommand{\citet}[1]{\csname ct@#1\endcsname}
+\newcommand{\citep}[1]{(\csname cp@#1\endcsname)}
+\expandafter\def\csname ct@gatev2006\endcsname{Gatev et al.\ (2006)}
+\expandafter\def\csname cp@gatev2006\endcsname{Gatev et al., 2006}
+\expandafter\def\csname ct@krauss2017\endcsname{Krauss et al.\ (2017)}
+\expandafter\def\csname cp@krauss2017\endcsname{Krauss et al., 2017}
+\expandafter\def\csname ct@kunsch1989\endcsname{K\"unsch (1989)}
+\expandafter\def\csname cp@kunsch1989\endcsname{K\"unsch, 1989}
+\expandafter\def\csname ct@engle1987\endcsname{Engle and Granger (1987)}
+\expandafter\def\csname cp@engle1987\endcsname{Engle and Granger, 1987}
+\expandafter\def\csname ct@fama1970\endcsname{Fama (1970)}
+\expandafter\def\csname cp@fama1970\endcsname{Fama, 1970}
+\expandafter\def\csname ct@welch2008\endcsname{Welch and Goyal (2008)}
+\expandafter\def\csname cp@welch2008\endcsname{Welch and Goyal, 2008}\newcommand{\jpm}{\mathrm{JPM}}
+
+\title{Do the recent returns of large US banks predict\\the next-day return of JPMorgan?}
+\author{Aaron Dinguirard, Ma\"el Paget, Ruben Salaun\\[0.3em]
+ESILV, Machine Learning 2026, Group XX}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We ask whether the daily log-returns of nine large US banks, observed up to day $t$, help forecast the log-return of JPMorgan Chase (JPM) on day $t+1$. The data are adjusted closing prices of ten banks from 2015 to 2024. Models are fitted on 2015--2021, tuned on 2022 and evaluated once on 2023--2024. Every model is compared with a constant forecast, and every difference comes with a 95\% block-bootstrap interval. No model has a gain over the historical mean whose interval excludes zero on the test period. Models that beat a forecast of zero on 2023--2024 do so through the upward drift of JPM in that period.
+\end{abstract}
+
+\section{Business scope}
+
+A bank's equity returns move together, because the banks share a sector and a market factor. If part of that co-movement is lagged, so that what other banks did yesterday helps to predict what JPM does tomorrow, then a trader or a risk desk could use it. This is the idea behind relative-value and pairs trading \citep{gatev2006}, and it is one of the questions studied with machine learning for equities \citep{krauss2017}.
+
+Using only information available at the close of day $t$, can a model forecast the log-return of JPM on day $t+1$ with a smaller squared error than a constant forecast? We also test a second target, the return of JPM minus the average return of its nine peers, which removes the sector move that is hard to predict.
+
+The reference forecasts are zero and the mean return of the training period, which is what a practitioner would use without a model. If no model improves on them, we report that result with its uncertainty.
+
+\section{Problem formalisation and methods}
+
+\subsection{Formalisation}
+
+Let $P_{i,t}$ be the adjusted closing price of bank $i$ on day $t$ and $r_{i,t}=\ln(P_{i,t}/P_{i,t-1})$ its log-return. The ten banks are JPM, BAC, C, WFC, GS, MS, USB, PNC, TFC and STT. The peer average excluding JPM is
+\[
+s_t=\frac{1}{9}\sum_{i\neq \jpm} r_{i,t}.
+\]
+One observation is indexed by the decision day $t$. The feature vector $x_t$ contains $r_{i,t-k}$ for the ten banks and $s_{t-k}$ for $k=0,1,2$, which gives 33 variables. A second feature set adds 16 engineered variables computed from days up to $t$: 5-day momentum of each bank, 5-day and 20-day momentum of $s_t$, the 20-day volatility of JPM and of $s_t$, the cross-sectional dispersion of the ten returns on day $t$, and the 5-day relative performance of JPM against its peers. It has 49 variables.
+
+The raw target is $y_t=r_{\jpm,t+1}$. The relative target is $y^{\mathrm{rel}}_t=r_{\jpm,t+1}-s_{t+1}$. For a forecast $\hat y_t$ we use the squared error. The \emph{MSE gain} of a model over a reference forecast $\hat y^{\mathrm{ref}}$ on $n$ days is
+\[
+\Delta=\frac{1}{n}\sum_{t}\Big[(y_t-\hat y^{\mathrm{ref}}_t)^2-(y_t-\hat y_t)^2\Big],
+\]
+which is positive when the model is better. Its 95\% interval comes from a circular block bootstrap with blocks of 10 days and 2000 resamples \citep{kunsch1989}, because daily returns show volatility clustering. A model is counted as useful only if this interval excludes zero. We also report the out-of-sample $R^2$ against zero, $1-\sum(y-\hat y)^2/\sum y^2$, the directional accuracy with a one-sided binomial test against 50\%, and, for classification, the area under the ROC curve (AUC) and the balanced accuracy.
+
+\subsection{Algorithms}
+
+\paragraph{Reference forecasts.} The zero forecast corresponds to a random walk for the log-price. The train-mean forecast is the average JPM return over the training window.
+
+\paragraph{Linear models.} Ordinary least squares on two variables, Ridge and Lasso on the standardised variables, in notebooks 03 and later after a univariate selection of the $k$ best variables (\texttt{SelectKBest} with the F statistic), and a linear support vector regression with a standardised target.
+
+\paragraph{Tree ensembles.} A random forest of 100 trees and histogram-based gradient boosting.
+
+\paragraph{Neural network (outside the course).} A feed-forward network with two or three hidden ReLU layers, trained with Adam and an L2 penalty \texttt{alpha}, on standardised inputs and a standardised target. This follows the deep feed-forward network of \citet{krauss2017}, who train it together with gradient-boosted trees and random forests on S\&P~500 stocks and combine the three in a simple ensemble. Scikit-learn's early stopping holds out a random 10\% of the training rows, which would mix dates, so it is switched off and the number of epochs is chosen by time-series cross-validation. We did not implement a recurrent network (LSTM). The paper's network is feed-forward, the dataset has about 1\,700 training rows, and the scikit-learn implementation avoids a new dependency.
+
+\paragraph{Ensemble.} The equal-weight average of the forecasts of the network, gradient boosting and the random forest for the raw target, and of Ridge, gradient boosting and the network for the relative target. Averaging shrinks forecasts toward a common value and reduces variance. It cannot add a signal that no member has.
+
+\paragraph{Rolling cointegration.} Two prices are cointegrated if a linear combination of their logarithms is stationary \citep{engle1987}. At the first trading day of each month from January 2016, we take the 252 trading days before that day and run the Engle--Granger test of $\ln P_{\jpm}$ against each of the nine peers. We keep the peer with the lowest $p$-value, estimate $\ln P_{\jpm}=a+b\ln P_{\mathrm{peer}}+\varepsilon$ and the mean and standard deviation of the residual on that window, and freeze these values for the month. The $z$-score of the spread on day $t$ is then a feature that uses past data only. The best $p$-value among nine tests is compared with the Bonferroni threshold $0.05/9=0.0056$. \citet{gatev2006} form pairs on 12 months of prices and trade them over the following 6 months.
+
+\subsection{Limitations of the approach}
+
+The study has one target stock, one validation year and one test period of two years, so it covers few market regimes. The ten banks all exist today, which introduces survivorship bias, since banks that failed or were delisted between 2015 and 2024 are absent. BNY Mellon (BK) returned no data and was replaced by State Street (STT). Many models and variants are compared on the same days, so some result may look good by chance. Section~\ref{sec:results} counts the comparisons. Transaction costs are included only in the trading simulation of Section~\ref{sec:test}.
+
+\section{Methodology}
+
+\subsection{Data}
+
+Daily adjusted closing prices (split and dividend adjusted) were downloaded with \texttt{yfinance} 1.8.0 for 2015-01-02 to 2024-12-31, which gives 2\,516 trading days and 10 series (Figure~\ref{fig:prices}). The download script \texttt{src/download\_data.py} records the download date and the library version in \texttt{data/raw/metadata.json}, since Yahoo Finance data can be revised.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{prices_rebased.png}
+\caption{Adjusted closing prices rebased to 1 on 2015-01-02. The dashed line marks the end of the training period and the dotted line the end of 2022.}
+\label{fig:prices}
+\end{figure}
+
+\subsubsection{Missing values}
+
+There is no missing value, no non-positive price and no duplicate date in the ten series. Calendar gaps between trading days correspond to weekends and US market holidays, so no trading day is missing. No imputation is used, which removes one source of leakage.
+
+\subsubsection{Stationarity and correlation}
+
+On the training period, the augmented Dickey--Fuller (ADF) test does not reject a unit root for the log-prices (the $p$-values range from 0.113 for C to 0.931 for MS), and the KPSS test rejects stationarity for all ten series ($p=0.01$, the lower bound of the reported range). For the log-returns the ADF $p$-values are all below $5\times10^{-16}$ and the KPSS $p$-value is 0.1, its upper bound. The models therefore use log-returns.
+
+The same-day correlation of JPM with each peer lies between 0.79 (STT) and 0.92 (BAC), but a same-day correlation cannot be used for a next-day forecast. The correlation between a peer's return on day $t-1$ and JPM's return on day $t$ is negative for every bank on 2015--2021, between $-0.09$ and $-0.16$. Without 2020 it lies between $-0.011$ and $+0.030$, and the Spearman rank correlation on the full period is about $-0.04$. The short-term reversal comes from the 2020 crash and rebound.
+
+\subsubsection{Outliers}
+
+Returns are far from normal. On the training period, the excess kurtosis of the ten series lies between 10.6 and 16.6 (15.5 for JPM), the Jarque--Bera test rejects normality for all of them, and each bank has between 6 and 10 days with a standardised return above 5 in absolute value. These days fall in June 2016 (Brexit vote) and in 2020. Without 2020 the excess kurtosis falls to about 2--4. We keep the outliers, because they are real market moves that any trading model has to live with. We report the MAE next to the RMSE and use a block bootstrap instead of a normal approximation for intervals.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{target_returns_qq.png}
+\caption{Daily log-return of JPM on the training period (left) and its normal Q--Q plot (right). The heavy tails come from a small number of days.}
+\label{fig:qq}
+\end{figure}
+
+\subsubsection{Class balance}
+
+The raw and relative targets are continuous, so class imbalance does not apply to the main task. For the classification variant (sign of the next return) the share of up days is 50.9\% in the training period, 47.4\% in 2022 and 57.1\% in 2023--2024. A classifier that always predicts the same sign therefore scores very differently across periods. We report the AUC and the balanced accuracy, which equal 0.5 for such a classifier.
+
+\subsection{Splitting and leakage controls}
+
+The split is chronological by decision day. The training set covers 2015--2021, the validation set 2022 (251 days) and the test set 2023-01-03 to 2024-12-30 (501 days). The training set has 1\,760 days with the 33 basic variables and 1\,743 days with the 49 variables, because the 20-day windows are not full in January 2015. There is no random split and no shuffled cross-validation. Hyperparameters are chosen with \texttt{TimeSeriesSplit} (5 expanding folds) inside the training period. The decision day 2021-12-31 belongs to the training set although its target is the return of 2022-01-03, a one-day overlap with the validation period that we accept.
+
+All scaling and variable selection happen inside scikit-learn \texttt{Pipeline} objects, so they are fitted on training folds only. We apply four controls against lookahead.
+\begin{itemize}[nosep]
+\item A test that compares every lagged-return column with the shifted raw returns and checks that the target is the return of day $t+1$.
+\item A truncation test for the engineered variables. All returns after a sampled day $d$ are replaced by noise, the variables are rebuilt, and the row of day $d$ must not change. A first version of this test cut the data at $d+1$ and could not detect a feature equal to the return of $t+1$. It was rewritten after a planted leak went undetected.
+\item An independent recomputation of the three \texttt{sector} columns from the raw returns. The existing test skips them. They equal the mean of the nine peers shifted by 0, 1 and 2 days, with a maximum gap of 0, and none equals the ten-bank mean that would include JPM (notebook 07).
+\item A negative control. A model that uses the peers' returns of day $t+1$ reaches an $R^2$ of 0.83 and a directional accuracy of 88.8\% on 2022. Any later score of that order would be treated as a bug.
+\end{itemize}
+
+The test period is used once, in notebook 06, with models and hyperparameters written to \texttt{results/*.json} beforehand. Notebooks 03 to 05 only use 2015--2022.
+
+\subsection{Implementation and hyperparameters}
+
+All code is Python 3.12 with the pinned versions in \texttt{requirements.txt} (scikit-learn 1.5.1, statsmodels 0.14.2, pandas 2.2.2, numpy 1.26.4, among others). The seed is 42 everywhere, paths are relative, and notebooks 01 to 07 run in order. Table~\ref{tab:hyper} lists the selected values. Each search checks whether a selected value sits at the edge of its grid.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Hyperparameters selected on 2015--2021 by 5-fold time-series cross-validation (MSE).}
+\label{tab:hyper}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Model & Target & Selected values \\
+\midrule
+Ridge & raw & $\alpha=3.16\times10^{4}$, $k=10$ \\
+Lasso & raw & $\alpha=3.16\times10^{-3}$, $k=5$ \\
+Linear SVR & raw & $C=10^{-4}$, $\epsilon=0$ (standardised target) \\
+Random forest & raw & depth 3, \texttt{max\_features} 0.6, \texttt{min\_samples\_leaf} 200 \\
+Gradient boosting & raw & learning rate 0.01, depth 3, 100 iterations, leaf 200 \\
+Network & raw & layers (32, 16), $\alpha=1000$, 200 epochs \\
+Ridge & relative & $\alpha=10^{5}$, $k=10$ \\
+Gradient boosting & relative & learning rate 0.01, depth 2, 100 iterations, leaf 200 \\
+Network & relative & layers (64, 32, 16), $\alpha=100$, 200 epochs \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For the network on the raw target, the selected $\alpha$ and number of epochs are the largest values of the grid. We extended the grid to $\alpha$ up to $10^{6}$ and 1\,000 epochs on the training period. The cross-validated RMSE stays between 0.018245 and 0.018247, against 0.018256 for the zero forecast, so the surface is flat beyond $\alpha=100$ and the edge is a plateau (notebook 07). The frozen values were kept.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Baselines on the validation year 2022}
+
+The RMSE of the zero forecast is 0.0187 on 2022. Table~\ref{tab:base} shows the baselines. None beats zero. OLS on JPM's return and the peer average of day $t$ is significantly worse. Its negative coefficients encode the reversal measured on 2015--2021, which comes from 2020 and did not repeat in 2022.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Baselines on 2022. Gain is the MSE gain over the zero forecast, in units of $10^{-6}$, with its 95\% block-bootstrap interval.}
+\label{tab:base}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Model & RMSE & $R^2$ vs zero (\%) & Gain [95\% interval] & Directional acc. \\
+\midrule
+Zero & 0.0187 & 0 & & \\
+Train mean & 0.0188 & $-0.36$ & $-1.26$ [$-4.95$, 2.20] & 0.474 \\
+OLS (2 variables) & 0.0192 & $-5.54$ & $-19.40$ [$-35.87$, $-6.50$] & 0.474 \\
+Ridge (33 variables) & 0.0188 & $-1.09$ & $-3.83$ [$-9.01$, 0.78] & 0.470 \\
+Ridge without 2020 & 0.0188 & $-0.49$ & $-1.71$ [$-6.31$, 2.60] & 0.474 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Advanced models on 2022}
+
+Table~\ref{tab:adv} reports the models of notebooks 03 and 04 for the raw target, with a single fit on 2015--2021 and, where available, a monthly walk-forward refit during 2022. No interval excludes zero on the positive side. The cross-validated RMSE of every model on 2015--2021 is already within $7\times10^{-5}$ of the zero forecast (0.01826), so the searches select strong regularisation throughout. Refitting each month does not help, which points to an absence of signal more than to a drifting one.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Raw target on 2022. $R^2$ against zero in \%, gain over zero in units of $10^{-6}$ with its 95\% interval. The network and the ensemble were run with a single fit only.}
+\label{tab:adv}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Single fit} & \multicolumn{2}{c}{Monthly walk-forward} \\
+
+Model & $R^2$ & Gain [interval] & $R^2$ & Gain [interval] \\
+\midrule
+Ridge & $-1.30$ & [$-10.99$, 0.86] & $-1.26$ & [$-9.88$, 0.09] \\
+Lasso & $-0.39$ & [$-5.30$, 2.31] & $-0.39$ & [$-4.64$, 1.51] \\
+Linear SVR & $-1.33$ & [$-11.57$, 1.53] & $-1.36$ & [$-10.50$, 0.32] \\
+Random forest & $-1.56$ & [$-12.50$, 1.10] & $-1.25$ & [$-9.87$, 0.69] \\
+Gradient boosting & $-1.38$ & [$-12.06$, 1.20] & $-1.33$ & [$-10.52$, 0.40] \\
+Network & $-0.38$ & [$-5.17$, 2.27] & & \\
+Ensemble (net, GB, RF) & $-1.03$ & [$-9.22$, 1.33] & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{cum_mse_gain_walkforward.png}
+\caption{Cumulative squared error of the zero forecast minus that of each model, 2022, walk-forward. A curve above 0 means the model has beaten zero so far.}
+\label{fig:cum}
+\end{figure}
+
+\paragraph{Overfitting and underfitting.} The network shows both. With a weak penalty ($\alpha=0.01$) its cross-validated RMSE is 0.0194 after 20 epochs, 0.0196 after 50 and 0.0236 after 200, well above the 0.01826 of the zero forecast, which is overfitting. As the penalty grows to 100 and 1000 the RMSE falls to 0.0182--0.0183, the level of the zero forecast, and the network becomes a nearly constant predictor. The other models end in the same regime. The logistic regression selects the smallest $C$ of its grid ($10^{-5}$) and predicts an up day every time.
+
+\paragraph{Direction.} The best classifier is gradient boosting with monthly refits, with an AUC of 0.517 on 2022 (interval [0.452, 0.587]), which contains 0.5. The logistic regression has an AUC of 0.442 and a balanced accuracy of exactly 0.5. The network classifier has an AUC of 0.445 and also predicts up on every day.
+
+\subsection{Relative target on 2022}
+
+Subtracting the peer average cuts the daily standard deviation of the target from 1.78\% to 0.60\% on the training period. All models are slightly above zero (Table~\ref{tab:rel}), and every interval contains zero. The directional accuracies of 52--53\% are not evidence of skill. Ridge and the network predict an almost constant positive value, and JPM beat its peers on 52.6\% of days in 2022, which is exactly Ridge's score.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Relative target on 2022 (RMSE of the zero forecast 0.0084).}
+\label{tab:rel}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Model & $R^2$ vs zero (\%) & Gain [95\% interval] & Dir. acc. & Binomial $p$ \\
+\midrule
+Ridge & 0.04 & [$-0.70$, 0.64] & 0.526 & 0.224 \\
+Gradient boosting & 0.02 & [$-0.84$, 0.72] & 0.522 & 0.264 \\
+Network & 0.07 & [$-0.46$, 0.50] & 0.526 & 0.224 \\
+Ensemble & 0.08 & [$-0.60$, 0.62] & 0.530 & 0.189 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Rolling cointegration}
+
+Over the 84 months from January 2016 to December 2022, the best of the nine pairs has a $p$-value below 0.05 in 42.9\% of months. If none of the pairs were cointegrated and the nine tests were independent, the expected share would be 37\%. Only 6 months (7.1\%) pass the Bonferroni threshold, none of them in 2022. The selected peer changes often (PNC in 23 months, BAC and USB in 13 each), as expected from a selection driven by noise (Figure~\ref{fig:coint}).
+
+The correlation between the spread $z$-score on day $t$ and the spread return on day $t+1$ is $+0.033$ on 2016--2021 and $+0.053$ on 2022. Mean reversion would give a negative value. The $t$-statistics (1.29 and 0.83) overstate significance, since $z$-scores are autocorrelated within a month. A forecast built with the slope fitted on 2016--2021 has a gain over zero of $0.32\times10^{-6}$ on 2022 with interval [$-1.15$, 1.86] and a directional accuracy of 53.8\% (binomial $p=0.128$). It predicts a positive spread return on 82\% of days, and an always-positive forecast would have scored 52.2\%. In notebook 01, no peer is cointegrated with JPM on the full 2015--2021 period either (TFC has $p=0.051$ and BAC $p=0.064$), and the JPM--TFC spread fitted on 2015--2021 moves far outside its historical range after the failure of Silicon Valley Bank in March 2023.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{rolling_coint_pvalues.png}
+\caption{Lowest Engle--Granger $p$-value among the nine pairs with JPM, re-selected each month on the previous 252 trading days (log scale). The red line is the Bonferroni threshold $0.05/9$.}
+\label{fig:coint}
+\end{figure}
+
+\subsection{Final evaluation on 2023--2024}
+\label{sec:test}
+
+Notebook 06 refits each model at the start of every month of 2023 and 2024 on all rows dated before that month, with the hyperparameters of Table~\ref{tab:hyper}. Nothing is tuned. Six models and the zero forecast are evaluated on the same 501 days. JPM rose on 57.1\% of days in this period and beat its peers on 55.7\% of days.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Raw target on 2023--2024 (RMSE of the zero forecast 0.0139). Gains in units of $10^{-6}$ with 95\% intervals, against zero and against the train mean.}
+\label{tab:test}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Model & $R^2$ vs zero (\%) & Gain vs zero & Gain vs train mean & Dir. acc. & Binomial $p$ \\
+\midrule
+Train mean & 0.57 & [$-0.30$, 2.46] & & 0.571 & 0.0009 \\
+Lasso & 0.57 & [$-0.30$, 2.46] & [0.00, 0.00] & 0.571 & 0.0009 \\
+Gradient boosting & 1.15 & [0.00, 4.52] & [$-0.73$, 3.16] & 0.549 & 0.0159 \\
+Ensemble & 0.86 & [0.15, 3.23] & [$-0.47$, 1.69] & 0.563 & 0.0028 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Against the zero forecast, gradient boosting and the ensemble look better (Table~\ref{tab:test}). The lower bound of the gradient-boosting interval is 0.00 and that of the ensemble is 0.15. The train mean, which predicts an up day every day and reads no feature, gets the same sign of improvement, and its directional accuracy of 57.1\% is higher than that of the two models. Against the train mean the intervals of gradient boosting and of the ensemble both contain zero. Lasso is identical to the train mean because its penalty sets every coefficient to zero. The gains over zero come from the drift of JPM. With six models on one sample, a single interval excluding zero would be weak evidence even without this explanation.
+
+On the relative target the zero forecast has an RMSE of 0.0105. Ridge and the ensemble have $R^2$ of 0.19\% and 0.20\%, gain intervals [$-0.34$, 0.73] and [$-0.35$, 0.74], and a directional accuracy of 55.7\% (binomial $p=0.0061$). Both predict that JPM beats its peers on every day, which reduces to a permanent long-JPM, short-peers position that matches the 55.7\% share of days JPM did beat its peers.
+
+\paragraph{Trading simulation.} The rule holds $+1$ if the forecast for $t+1$ is positive and $-1$ otherwise, with a cost of 5 basis points per unit of position change and per leg. Sharpe ratios use $\sqrt{252}$ and the same block bootstrap. Table~\ref{tab:trade} shows that the ensemble, long on 91\% of days, is indistinguishable from buying and holding JPM. Gradient boosting trades much more (average turnover 0.54 per day) and loses part of the return to costs.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Strategies on 2023--2024 after costs. The last row holds JPM long and the equal-weight basket of the nine peers short, so it pays two legs of costs.}
+\label{tab:trade}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Strategy & Ann. return & Ann. vol. & Sharpe [95\% interval] & Max. drawdown & Turnover \\
+\midrule
+Buy and hold JPM & 0.315 & 0.221 & 1.43 [0.13, 2.84] & 0.135 & 0.002 \\
+Gradient boosting & 0.198 & 0.221 & 0.90 [$-0.54$, 2.23] & 0.213 & 0.545 \\
+Ensemble & 0.324 & 0.220 & 1.47 [0.26, 2.75] & 0.132 & 0.297 \\
+Always long JPM vs peers & 0.132 & 0.166 & 0.79 [$-0.43$, 1.96] & 0.130 & 0.002 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{test_wealth_curves.png}
+\caption{Wealth of each strategy on 2023--2024 after 5 basis points of cost per leg. The models are frozen and refitted monthly.}
+\label{fig:wealth}
+\end{figure}
+
+\subsection{Number of comparisons}
+
+Notebook 03 compares 10 regression variants and 4 classification variants on 2022, and notebook 06 evaluates 6 models on the test period. We did not apply a formal correction to each interval. We used the rule that an interval excluding zero is necessary but not sufficient, and no model met even the necessary condition against the train mean.
+
+\section{Discussion and conclusion}
+
+\paragraph{Why the models fail.} We see no usable signal at a daily horizon. First, on the training period the cross-validated errors of all models are within a few units of $10^{-5}$ of the zero forecast, so there was little to learn before any test period was used. Second, the one pattern that looked like a signal, the negative lag-one correlation, comes from 2020 and disappears in 2022 (Table~\ref{tab:base}). Third, pair selection by rolling cointegration is close to what chance would produce, and the one-day mean reversion of the spread has the wrong sign. This is consistent with weak-form efficiency for very liquid large capitalisations at a daily horizon \citep{fama1970}. Out-of-sample forecasting is also known to be hard to improve over a historical mean in other equity settings, for instance for the equity premium \citep{welch2008}.
+
+\paragraph{Why the test period looks better.} In 2023--2024 JPM rose on 57.1\% of days. Any forecast that is positive on most days has a lower squared error than zero. A comparison against zero alone would have declared two models successful.
+
+\paragraph{What this does not show.} The results concern one stock, ten surviving banks, and two market regimes that include the March 2023 bank failures. The paper that motivates our network and ensemble uses a cross-section of 500 stocks \citep{krauss2017}, and its authors report that profits decline in the later years of their sample. Our setting is a much weaker test of the method than theirs. A multi-day horizon for the spread, as in \citet{gatev2006}, was not tested, since the signal here is one day ahead. Intraday data, more targets, a recurrent network and a correction for multiple testing across all variants would be the next steps.
+
+\section*{Use of AI tools}
+
+An AI assistant (Claude, Anthropic) was used to draft code, notebooks, this report and the governance files. Every prompt that shaped the work and every error found in its outputs are recorded in \texttt{ai\_governance/PROMPT\_LOG.md} and \texttt{ai\_governance/AI\_AUDIT.md}. All numbers in this report were read from executed notebook outputs.
+
+\begin{thebibliography}{9}
+\bibitem{engle1987}
+Engle, R.~F. and Granger, C.~W.~J. (1987). Co-integration and error correction: representation, estimation, and testing. \emph{Econometrica}, 55(2), 251--276. doi:10.2307/1913236.
+
+\bibitem{fama1970}
+Fama, E.~F. (1970). Efficient capital markets: a review of theory and empirical work. \emph{The Journal of Finance}, 25(2), 383--417. doi:10.2307/2325486.
+
+\bibitem{gatev2006}
+Gatev, E., Goetzmann, W.~N. and Rouwenhorst, K.~G. (2006). Pairs trading: performance of a relative-value arbitrage rule. \emph{The Review of Financial Studies}, 19(3), 797--827. doi:10.1093/rfs/hhj020.
+
+\bibitem{krauss2017}
+Krauss, C., Do, X.~A. and Huck, N. (2017). Deep neural networks, gradient-boosted trees, random forests: statistical arbitrage on the S\&P 500. \emph{European Journal of Operational Research}, 259(2), 689--702. doi:10.1016/j.ejor.2016.10.031.
+
+\bibitem{kunsch1989}
+K\"unsch, H.~R. (1989). The jackknife and the bootstrap for general stationary observations. \emph{The Annals of Statistics}, 17(3), 1217--1241. doi:10.1214/aos/1176347265.
+
+\bibitem{welch2008}
+Welch, I. and Goyal, A. (2008). A comprehensive look at the empirical performance of equity premium prediction. \emph{The Review of Financial Studies}, 21(4), 1455--1508. doi:10.1093/rfs/hhm014.
+\end{thebibliography}
+
+\end{document}

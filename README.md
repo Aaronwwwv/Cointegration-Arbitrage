@@ -15,7 +15,7 @@ python -m venv .venv
 # Windows: .\.venv\Scripts\Activate.ps1    Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 python src/download_data.py          # writes data/raw/prices.csv and metadata.json
-jupyter notebook notebooks/          # run 01 to 06 in order (03 and 04 write results/*.json used by 06)
+jupyter notebook notebooks/          # run 01 to 07 in order (03 and 04 write results/*.json used by 06)
 ```
 
 Yahoo Finance data can be revised over time. `metadata.json` records the download date and the yfinance version.
@@ -33,6 +33,7 @@ No model beats a constant forecast equal to the training mean on the held-out pe
 - `notebooks/04_neural_ensemble.ipynb` neural network and ensemble (Krauss, Do and Huck, 2017), target relative to peers
 - `notebooks/05_rolling_cointegration.ipynb` monthly rolling Engle-Granger pair selection
 - `notebooks/06_final_test.ipynb` single evaluation on 2023-2024, trading rule with costs
+- `notebooks/07_independent_checks.ipynb` recomputation of the `sector_lag*` columns and network grid extended beyond its edge (training period only)
 - `results/` hyperparameters frozen before the test period
-- `report/` report and figures
+- `report/` LaTeX report (`Report_Group_XX.tex`, compiled PDF) and figures
 - `ai_governance/` contributions, prompt log, AI audit

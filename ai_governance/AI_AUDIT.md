@@ -126,3 +126,42 @@ scored 52.2% in 2022 [...]. The model scores 53.8%, about 4 more correct days ou
 not significant (binomial p = 0.13).
 ```
 - **Impact on results:** none on metrics. Prevents an unsupported claim in the report.
+
+### A07. Plan built on a stale local clone, with a second look at the test period
+- **Author:** Ruben Salaun
+- **Date:** 2026-12-06
+- **Tool and prompt:** Claude, PROMPT_LOG P03
+- **Error:** the AI read the repository from a clone made at commit 82e4273 and never fetched the remote. It told the user that notebooks 03 and later, the neural network and the second module's models did not exist yet, and proposed a new `notebooks/04_advanced.ipynb` ending with a single evaluation on 2023-2024.
+- **Why it is wrong:** `origin/main` already held commit 689f2ed (2026-11-29) with notebooks 03 to 06, including the final test. The proposed notebook would have duplicated that work and evaluated the frozen models on 2023-2024 a second time. Looking at the test period again after seeing its results is a form of test-set tuning, even when no hyperparameter is changed.
+- **How we detected it:** the user asked whether the week 3 deliverable was on GitHub. `git fetch` reported `behind 1`, and `git log origin/main` showed the commit.
+- **Fix:** fast-forwarded the clone, dropped the plan, and replaced it by a review of the existing notebooks against their printed outputs. The test period is not evaluated again. The report quotes the outputs of notebook 06 only.
+- **Before:**
+```powershell
+git clone https://github.com/Aaronwwwv/Cointegration-Arbitrage.git   # then work, no fetch
+```
+- **After:**
+```powershell
+git fetch --all
+git status -sb            # "## main...origin/main [behind 1]"
+git pull --ff-only
+```
+- **Impact on results:** none on metrics. It prevented a duplicated notebook and a second use of the test set.
+
+### A08. Notebook execution overwrote versioned figures
+- **Author:** Ruben Salaun
+- **Date:** 2026-11-24
+- **Tool and prompt:** Claude, PROMPT_LOG P03
+- **Error:** to check that notebooks 01 and 02 run, the AI executed them in place with `jupyter nbconvert --execute`. Each notebook saves its figures with `plt.savefig` into `report/figures/`.
+- **Why it is wrong:** six tracked PNG files were regenerated. A figure that changes silently between the report and the repository breaks the rule that every number and figure in the report comes from a recorded notebook output.
+- **How we detected it:** `git status` listed six modified files in `report/figures/` after the run.
+- **Fix:** restored them with `git checkout -- report/figures`, then ran notebooks only with an output directory outside the repository and compared `git status` afterwards.
+- **Before:**
+```powershell
+jupyter nbconvert --to notebook --execute notebooks/01_data_exploration.ipynb --inplace
+```
+- **After:**
+```powershell
+jupyter nbconvert --to notebook --execute notebooks/01_data_exploration.ipynb --output-dir $env:TEMP\nbcheck
+git status --short        # must stay empty
+```
+- **Impact on results:** none. The figures were restored before any commit.
