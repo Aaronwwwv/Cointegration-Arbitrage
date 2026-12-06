@@ -18,7 +18,7 @@ python src/download_data.py          # writes data/raw/prices.csv and metadata.j
 jupyter notebook notebooks/          # run 01 to 07 in order (03 and 04 write results/*.json used by 06)
 ```
 
-Yahoo Finance data can be revised over time. `metadata.json` records the download date and the yfinance version. The Moodle archive includes `data/raw/prices.csv` and `metadata.json` as downloaded on 2026-11-25, so the notebooks reproduce the reported numbers without a new download. The Git repository does not track `data/`.
+Yahoo Finance data can be revised over time: on 2026-11-24 it already returned no history for BK. All results in the notebooks and the report use the snapshot committed in `data/raw/` (downloaded 2026-11-24 23:03 UTC, yfinance 1.8.0, SHA-256 of `prices.csv`: `c86526a32cb1af6d55f9aadd59616f3a806720fa68ab8a6047d2f2637123dc7b`). Do not re-run `src/download_data.py` to reproduce the results. Run it only to build a new dataset, and expect different numbers. The Moodle archive includes `data/raw/prices.csv` and `metadata.json` as downloaded on 2026-11-25, so the notebooks reproduce the reported numbers without a new download. The Git repository does not track `data/`.
 
 ## Main result
 

@@ -225,6 +225,11 @@ __marimo__/
 # Project data: raw downloads are not versioned (re-create with src/download_data.py)
 data/*
 !data/.gitkeep
+# Frozen snapshot used for every result in the notebooks and the report (Yahoo data can change)
+!data/raw/
+data/raw/*
+!data/raw/prices.csv
+!data/raw/metadata.json
 
 # Local agent instructions and personal files
 AGENTS.md
