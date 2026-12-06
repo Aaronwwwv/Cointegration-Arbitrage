@@ -57,3 +57,51 @@ RIGUEUR SCIENTIFIQUE (à appliquer et à vérifier à chaque étape)
 - **Constraints given:** data schema unchanged from P01; leakage boundary (features at t or earlier, every preprocessing step inside a `Pipeline`, a generic lookahead test for engineered features); evaluation against both zero and the train mean, with block-bootstrap intervals; grid-edge check on every selected hyperparameter; one reference paper to be verified before citing it.
 - **What the model returned:** notebooks 03 (AutoML v0.1: engineered features, `SelectKBest`, Ridge, Lasso, LinearSVR, random forest, gradient boosting, classification version, monthly walk-forward), 04 (neural network and ensemble following Krauss, Do and Huck, 2017, relative target), 05 (monthly rolling Engle-Granger with Bonferroni), 06 (single evaluation on 2023-2024 with a cost-adjusted trading rule), and `src/models.py`, `src/walkforward.py`, `src/cointegration.py`.
 - **What we kept, changed or rejected, and why:** kept the protocol. Rejected the first version of the lookahead test (A04), the first LinearSVR grid (A05) and one unsupported sentence (A06). Added a comparison with the train mean on the test period after seeing that every model beating zero did so through the positive drift of 2023-2024. The reference was checked on the publisher's record (DOI 10.1016/j.ejor.2016.10.031) before being cited.
+
+---
+
+### P03. Module 3: review of Step 3, independent checks and report
+- **Author:** Ruben Salaun
+- **Date:** 2026-11-24 (first prompt), 2026-12-06 (follow-ups)
+- **Tool:** Claude
+- **Decision at stake:** what module 3 adds on top of notebooks 03 to 06 without touching the test period again, and which references the report may cite.
+- **Iteration:** the first prompt set standing rules for the whole module. Follow-ups on 2026-12-06 asked to check the repository on GitHub ("Check sur le GitHub si c'est bon ou pas."), then to do what was needed for the report ("fais tous les trucs, qui doivent être faits pour le rapport").
+- **Prompt (verbatim excerpt, original in French):**
+```text
+2. Un modèle hors du programme du cours (par exemple un réseau LSTM ou un réseau de neurones simple),
+   justifié par un article scientifique. Pistes à vérifier toi-même avant de les citer :
+   - Krauss, Do et Huck (2017), European Journal of Operational Research [...]
+   - Gu, Kelly et Xiu (2020), Review of Financial Studies, « Empirical Asset Pricing via Machine Learning » ;
+   - Gatev, Goetzmann et Rouwenhorst (2006), Review of Financial Studies, « Pairs Trading ».
+   Ne cite jamais un article dont tu n'as pas vérifié l'existence, les auteurs et l'année.
+[...]
+RÈGLES SCIENTIFIQUES (à vérifier à chaque étape)
+- Jamais de découpage aléatoire. Validation par TimeSeriesSplit ou walk-forward.
+- Scaler et toute normalisation (y compris pour le LSTM) ajustés sur la partie entraînement seulement.
+- Un modèle ne compte que si son gain de MSE par rapport au zéro a un intervalle à 95 % qui exclut 0.
+  Si un score devient très bon, cherche une fuite avant tout.
+- Signaler le biais de survie (10 banques qui existent encore aujourd'hui) et les tests multiples.
+FAÇON DE TRAVAILLER
+- Tu proposes, je vérifie et je décide.
+- Avant d'écrire une interprétation, regarde la sortie réelle du code. N'écris jamais un commentaire avant le résultat.
+- N'invente aucune fonction de bibliothèque, aucun chiffre, aucune référence.
+```
+- **Constraints given:** no new evaluation on 2023-2024; numbers in the report copied from executed notebook outputs only; every reference checked on its DOI record before citation; seeds fixed at 42 and relative paths.
+- **What the model returned:** a first plan for a new notebook with its own test evaluation (rejected, see AI_AUDIT A07); a review of notebooks 03 to 06 against their printed outputs; notebook 07 (independent recomputation of the `sector_lag*` columns, network grid extended beyond its edge on 2015-2021 only); a check of the candidate references on Crossref; a draft of the LaTeX report and its compiled PDF; drafts of AI_AUDIT A07 and A08, of the CONTRIBUTIONS row, of the jalons line and of the README lines.
+- **What we kept, changed or rejected, and why:** rejected the first plan because it would have duplicated notebooks 03 to 06 and used the test period a second time (A07). Kept notebook 07: the `sector` columns are leave-one-out and timed correctly, and the network grid edge is a flat plateau, so the frozen hyperparameters were not changed. In the report draft, corrected several sentences that did not match the outputs (a gap stated as 3e-5 instead of 7e-5, "seven candidates" instead of six models plus the zero forecast, a vague "regional bank failures" replaced by the failure of Silicon Valley Bank in March 2023, "equal weights" in the description of the Krauss et al. ensemble, removed because we had not verified it in the paper). Gu, Kelly and Xiu (2020) exists (DOI 10.1093/rfs/hhaa009) but was not cited because the report does not use it. No LSTM was implemented: the reference network is feed-forward and the training set has about 1,700 rows.
+
+---
+
+### P04. Module 2: search for sources
+- **Author:** Maël Paget
+- **Date:** [TO FILL: date of the prompt]
+- **Tool:** [TO FILL: tool and model]
+- **Decision at stake:** [TO FILL: which choice in module 2 the sources were meant to support, for example the baseline, the walk-forward protocol or the metrics]
+- **Iteration:** [TO FILL: first wording of the request and how it was made more precise, if it was]
+- **Prompt (verbatim excerpt, original in French):**
+```text
+[TO FILL: paste the exact prompt. Reported wording: "Trouve-moi des sources"]
+```
+- **Constraints given:** [TO FILL: for example "only peer-reviewed papers", "give the DOI", "no source I cannot check"]
+- **What the model returned:** [TO FILL: the sources proposed, with authors, year and journal]
+- **What we kept, changed or rejected, and why:** [TO FILL: which sources were checked (DOI, publisher page), which were kept, and any source that did not exist or did not say what the model claimed]

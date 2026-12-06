@@ -18,7 +18,7 @@ python src/download_data.py          # writes data/raw/prices.csv and metadata.j
 jupyter notebook notebooks/          # run 01 to 07 in order (03 and 04 write results/*.json used by 06)
 ```
 
-Yahoo Finance data can be revised over time. `metadata.json` records the download date and the yfinance version.
+Yahoo Finance data can be revised over time. `metadata.json` records the download date and the yfinance version. The Moodle archive includes `data/raw/prices.csv` and `metadata.json` as downloaded on 2026-11-25, so the notebooks reproduce the reported numbers without a new download. The Git repository does not track `data/`.
 
 ## Main result
 
