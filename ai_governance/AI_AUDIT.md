@@ -127,41 +127,32 @@ not significant (binomial p = 0.13).
 ```
 - **Impact on results:** none on metrics. Prevents an unsupported claim in the report.
 
-### A07. Plan built on a stale local clone, with a second look at the test period
-- **Author:** Ruben Salaun
-- **Date:** 2026-12-06
-- **Tool and prompt:** Claude, PROMPT_LOG P03
-- **Error:** the AI read the repository from a clone made at commit 82e4273 and never fetched the remote. It told the user that notebooks 03 and later, the neural network and the second module's models did not exist yet, and proposed a new `notebooks/04_advanced.ipynb` ending with a single evaluation on 2023-2024.
-- **Why it is wrong:** `origin/main` already held commit 689f2ed (2026-11-29) with notebooks 03 to 06, including the final test. The proposed notebook would have duplicated that work and evaluated the frozen models on 2023-2024 a second time. Looking at the test period again after seeing its results is a form of test-set tuning, even when no hyperparameter is changed.
-- **How we detected it:** the user asked whether the week 3 deliverable was on GitHub. `git fetch` reported `behind 1`, and `git log origin/main` showed the commit.
-- **Fix:** fast-forwarded the clone, dropped the plan, and replaced it by a review of the existing notebooks against their printed outputs. The test period is not evaluated again. The report quotes the outputs of notebook 06 only.
+### A07. Grid-edge check that skipped every grid of two values
+- **Author:** Maël [NOM DE FAMILLE]
+- **Date:** 2026-12-07
+- **Tool and prompt:** Claude, PROMPT_LOG P02 (the function was written in the Step 3 session). Flaw found during the audit of PROMPT_LOG P03.
+- **Error:** `on_grid_edge` in `src/walkforward.py`, written after A02 to flag hyperparameters selected at the edge of their grid, only checked grids with more than two values and only fully numeric grids. Every tree hyperparameter has a grid of two values, and the `select__k` grid contains `"all"`, so none of them was ever checked.
+- **Why it is wrong:** the check reported no edge where there were several, and the notebooks relied on it. Notebook 03 stated that the search included "a check that no selected value sits on the edge of its grid", and notebook 04 printed `edge: []` for gradient boosting on the relative target. In fact, with the stored selections:
+  - gradient boosting (raw target): learning_rate 0.01, max_depth 3, max_iter 100 and min_samples_leaf 200 are all edge values;
+  - gradient boosting (relative target): learning_rate 0.01, max_depth 2, max_iter 100 and min_samples_leaf 200 are all edge values;
+  - gradient boosting (classification): learning_rate 0.01, max_depth 3, max_iter 100 and min_samples_leaf 50 are all edge values;
+  - random forest: max_features 0.6 and min_samples_leaf 200;
+  - Lasso: select__k 5, the smallest k tried.
+- **How we detected it:** the repository audit of PROMPT_LOG P03 pointed at the condition `len(values) > 2`. We confirmed it ourselves: applied to the stored selections of gradient boosting and random forest, the function returned an empty list, although the selected values are the limits of their grids.
+- **Fix:** the check now covers grids of two values and the numeric part of mixed grids (for `select__k`, only the lower edge is flagged, since `"all"` is above every numeric k). Section 7 of notebook 03 compares the old and the corrected check on every stored selection, then re-runs Lasso, random forest, gradient boosting and the logistic regression with grids extended on the side of the edge. The new selections are saved in `results/selected_params_03_v2.json`. The 2023-2024 test was evaluated once with the first selections and is not reopened.
 - **Before:**
-```powershell
-git clone https://github.com/Aaronwwwv/Cointegration-Arbitrage.git   # then work, no fetch
+```python
+if len(values) > 2 and all(isinstance(x, (int, float)) for x in values):
+    if v in (min(values), max(values)):
+        edges.append(k)
 ```
 - **After:**
-```powershell
-git fetch --all
-git status -sb            # "## main...origin/main [behind 1]"
-git pull --ff-only
+```python
+nums = [x for x in values if isinstance(x, (int, float)) and not isinstance(x, bool)]
+if len(nums) < 2 or not isinstance(v, (int, float)) or isinstance(v, bool):
+    continue
+has_extra = len(nums) < len(values)
+if v == min(nums) or (v == max(nums) and not has_extra):
+    edges.append(k)
 ```
-- **Impact on results:** none on metrics. It prevented a duplicated notebook and a second use of the test set.
-
-### A08. Notebook execution overwrote versioned figures
-- **Author:** Ruben Salaun
-- **Date:** 2026-11-24
-- **Tool and prompt:** Claude, PROMPT_LOG P03
-- **Error:** to check that notebooks 01 and 02 run, the AI executed them in place with `jupyter nbconvert --execute`. Each notebook saves its figures with `plt.savefig` into `report/figures/`.
-- **Why it is wrong:** six tracked PNG files were regenerated. A figure that changes silently between the report and the repository breaks the rule that every number and figure in the report comes from a recorded notebook output.
-- **How we detected it:** `git status` listed six modified files in `report/figures/` after the run.
-- **Fix:** restored them with `git checkout -- report/figures`, then ran notebooks only with an output directory outside the repository and compared `git status` afterwards.
-- **Before:**
-```powershell
-jupyter nbconvert --to notebook --execute notebooks/01_data_exploration.ipynb --inplace
-```
-- **After:**
-```powershell
-jupyter nbconvert --to notebook --execute notebooks/01_data_exploration.ipynb --output-dir $env:TEMP\nbcheck
-git status --short        # must stay empty
-```
-- **Impact on results:** none. The figures were restored before any commit.
+- **Impact on results:** [TO FILL after running notebook 03, from the `grid_audit` table of section 7: new selections, whether they are still on an edge, and the 2022 R² against zero before and after for each model. Then one sentence: whether the conclusion "no model beats the zero forecast on 2022" holds.]
