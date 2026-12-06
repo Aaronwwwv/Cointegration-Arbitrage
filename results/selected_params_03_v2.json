@@ -1,0 +1,25 @@
+{
+  "regression": {
+    "lasso": {
+      "model__alpha": 0.0031622776601683794,
+      "select__k": 2
+    },
+    "random_forest": {
+      "max_depth": 2,
+      "max_features": 0.3,
+      "min_samples_leaf": 500
+    },
+    "grad_boosting": {
+      "learning_rate": 0.005,
+      "max_depth": 1,
+      "max_iter": 300,
+      "min_samples_leaf": 500
+    }
+  },
+  "classification": {
+    "logistic": {
+      "model__C": 3.162277660168379e-07,
+      "select__k": 20
+    }
+  }
+}

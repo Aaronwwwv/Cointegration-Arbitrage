@@ -165,3 +165,33 @@ jupyter nbconvert --to notebook --execute notebooks/01_data_exploration.ipynb --
 git status --short        # must stay empty
 ```
 - **Impact on results:** none. The figures were restored before any commit.
+
+### A09. Grid-edge check that skipped every grid of two values
+- **Author:** Maël Paget
+- **Date:** 2026-12-07
+- **Tool and prompt:** Claude, PROMPT_LOG P02 (the function was written in the Step 3 session). Flaw found during the audit of PROMPT_LOG P04.
+- **Error:** `on_grid_edge` in `src/walkforward.py`, written after A02 to flag hyperparameters selected at the edge of their grid, only checked grids with more than two values and only fully numeric grids. Every tree hyperparameter has a grid of two values, and the `select__k` grid contains `"all"`, so none of them was ever checked.
+- **Why it is wrong:** the check reported no edge where there were several, and the notebooks relied on it. Notebook 03 stated that the search included "a check that no selected value sits on the edge of its grid", and notebook 04 printed `edge: []` for gradient boosting on the relative target. In fact, with the stored selections:
+  - gradient boosting (raw target): learning_rate 0.01, max_depth 3, max_iter 100 and min_samples_leaf 200 are all edge values;
+  - gradient boosting (relative target): learning_rate 0.01, max_depth 2, max_iter 100 and min_samples_leaf 200 are all edge values;
+  - gradient boosting (classification): learning_rate 0.01, max_depth 3, max_iter 100 and min_samples_leaf 50 are all edge values;
+  - random forest: max_features 0.6 and min_samples_leaf 200;
+  - Lasso: select__k 5, the smallest k tried.
+- **How we detected it:** the repository audit of PROMPT_LOG P04 pointed at the condition `len(values) > 2`. We confirmed it ourselves: applied to the stored selections of gradient boosting and random forest, the function returned an empty list, although the selected values are the limits of their grids.
+- **Fix:** the check now covers grids of two values and the numeric part of mixed grids (for `select__k`, only the lower edge is flagged, since `"all"` is above every numeric k). Section 7 of notebook 03 compares the old and the corrected check on every stored selection, then re-runs Lasso, random forest, gradient boosting and the logistic regression with grids extended on the side of the edge. The new selections are saved in `results/selected_params_03_v2.json`. The 2023-2024 test was evaluated once with the first selections and is not reopened.
+- **Before:**
+```python
+if len(values) > 2 and all(isinstance(x, (int, float)) for x in values):
+    if v in (min(values), max(values)):
+        edges.append(k)
+```
+- **After:**
+```python
+nums = [x for x in values if isinstance(x, (int, float)) and not isinstance(x, bool)]
+if len(nums) < 2 or not isinstance(v, (int, float)) or isinstance(v, bool):
+    continue
+has_extra = len(nums) < len(values)
+if v == min(nums) or (v == max(nums) and not has_extra):
+    edges.append(k)
+```
+- **Impact on results:** the extended searches select edge values again, on the side of more regularisation (Lasso k = 2; random forest depth 2, 30% of features, leaves of 500 days; gradient boosting stumps with learning rate 0.005 and leaves of 500 days), so the forecasts move closer to a constant. R² against zero on 2022: random forest -1.56% to -0.64% (single fit) and -1.25% to -0.67% (walk-forward), gradient boosting -1.38% to -0.81% and -1.33% to -0.89%, Lasso unchanged at -0.39%. No MSE-gain interval excludes 0, and the Diebold-Mariano test with Holm correction rejects nothing (smallest one-sided p-value 0.766). The conclusion "no model beats the zero forecast on 2022" holds. The 2023-2024 test was not reopened.

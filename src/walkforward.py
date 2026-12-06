@@ -26,11 +26,20 @@ def walk_forward(model, X: pd.DataFrame, y: pd.Series, start: str, end: str,
 
 
 def on_grid_edge(best_params: dict, grid: dict) -> list[str]:
-    """Names of hyperparameters whose selected value is the first or last value of a numeric grid."""
+    """Names of hyperparameters whose selected value is the smallest or largest numeric value of its grid.
+
+    Grids of two values are checked too (version 1 required more than two values and missed them,
+    see AI_AUDIT A09). Non-numeric entries such as "all" or layer tuples are ignored. When a grid
+    holds a non-numeric entry beyond its numeric values (select__k = [5, 10, 20, "all"]), only the
+    lower edge is flagged, because "all" is larger than every numeric k.
+    """
     edges = []
     for k, v in best_params.items():
         values = list(grid.get(k, []))
-        if len(values) > 2 and all(isinstance(x, (int, float)) for x in values):
-            if v in (min(values), max(values)):
-                edges.append(k)
+        nums = [x for x in values if isinstance(x, (int, float)) and not isinstance(x, bool)]
+        if len(nums) < 2 or not isinstance(v, (int, float)) or isinstance(v, bool):
+            continue
+        has_extra = len(nums) < len(values)
+        if v == min(nums) or (v == max(nums) and not has_extra):
+            edges.append(k)
     return edges

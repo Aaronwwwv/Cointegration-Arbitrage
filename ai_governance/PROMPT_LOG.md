@@ -92,16 +92,28 @@ FAÇON DE TRAVAILLER
 
 ---
 
-### P04. Module 2: search for sources
+### P04. Audit of module 2 and statistical comparison of many model variants
 - **Author:** Maël Paget
-- **Date:** [TO FILL: date of the prompt]
-- **Tool:** [TO FILL: tool and model]
-- **Decision at stake:** [TO FILL: which choice in module 2 the sources were meant to support, for example the baseline, the walk-forward protocol or the metrics]
-- **Iteration:** [TO FILL: first wording of the request and how it was made more precise, if it was]
-- **Prompt (verbatim excerpt, original in French):**
+- **Date:** 2026-12-06 (audit), [DATE] (constrained follow-up)
+- **Tool:** Claude (Anthropic)
+- **Decision at stake:** whether the hyperparameter selections of AutoML v0.1 (module 2) can be trusted, and how to decide that a model beats the zero forecast when 16 variants are compared on the same 251 validation days.
+- **Iteration:** the first request was bare. It gave the repository archive and the two course documents with one instruction (verbatim, original in French): "Dis moi ce qui est déjà fait, ce qui doit encore être fait pour clore la semaine 3. Analyse précise en détail vérifie tout". It named no test, no assumption and no leakage rule. The model returned an inventory of the repository and several flaws, among them the grid-edge check (AI_AUDIT A09), and a Diebold-Mariano function with a Holm correction that it proposed without being asked. Its code had been tested only on synthetic data, because the real prices are not in the repository. Before using that function, we sent the constrained prompt below.
+- **Prompt (verbatim, original in French):**
 ```text
-[TO FILL: paste the exact prompt. Reported wording: "Trouve-moi des sources"]
+Contexte : src/metrics.py du dépôt Cointegration-Arbitrage. Données : y = log-rendement de JPM en t+1
+sur la validation 2022 (251 jours, index = date de décision t) ; prévisions de 16 variantes alignées
+sur le même index ; référence = prévision nulle.
+Tâche : vérifier les fonctions diebold_mariano (différentiel de pertes quadratiques, variance de
+Newey-West, p-value unilatérale) et holm, ligne par ligne.
+Contraintes :
+- aucune donnée de 2023-2024 n'est utilisée, et aucun hyperparamètre n'est modifié à partir de ces tests ;
+- hypothèses à vérifier explicitement : stationnarité du différentiel de pertes, autocorrélation
+  (justifier le nombre de retards), taille d'échantillon suffisante pour l'approximation normale ;
+- cas limites : prévisions identiques (différentiel nul), valeurs manquantes ;
+- solution de repli si une hypothèse ne tient pas : correction de Harvey, Leybourne et Newbold (1997)
+  pour petit échantillon, ou bootstrap par blocs déjà présent dans metrics.py ;
+- ne donne aucun résultat chiffré : je l'exécute moi-même.
 ```
-- **Constraints given:** [TO FILL: for example "only peer-reviewed papers", "give the DOI", "no source I cannot check"]
-- **What the model returned:** [TO FILL: the sources proposed, with authors, year and journal]
-- **What we kept, changed or rejected, and why:** [TO FILL: which sources were checked (DOI, publisher page), which were kept, and any source that did not exist or did not say what the model claimed]
+- **Constraints given:** data schema (forecasts indexed by decision date t, target at t+1, 251 days), leakage boundary (no test data, no tuning from these tests), assumptions to check (stationarity and autocorrelation of the loss differential, normal approximation), edge cases, fallback procedures.
+- **What the model returned:** [TO FILL: summary of the real answer, for example which assumptions it checked, what it said about the number of lags, whether it found an error in the code.]
+- **What we kept, changed or rejected, and why:** [TO FILL. Kept: the corrected `on_grid_edge`, after checking by hand that it flags the edge values listed in A09. Then, for the Diebold-Mariano function and the Holm correction: what you kept, what you changed after the follow-up, what you rejected.]
