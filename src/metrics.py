@@ -4,7 +4,9 @@ Daily returns show volatility clustering, so errors are not independent.
 A circular block bootstrap (blocks of 10 days) keeps that dependence when resampling.
 """
 import numpy as np
+import statsmodels.api as sm
 from scipy import stats
+from statsmodels.stats.multitest import multipletests
 
 
 def rmse(y, p):
@@ -82,3 +84,35 @@ def sharpe_ci(pnl, n_boot=2000, block=10, seed=42, periods=252):
         s = pnl[_block_indices(len(pnl), block, rng)]
         vals.append(s.mean() / s.std(ddof=1) * np.sqrt(periods))
     return tuple(np.percentile(vals, [2.5, 97.5]))
+
+
+def diebold_mariano(y, p_model, p_ref, maxlags=None):
+    """Diebold-Mariano test of equal squared-error loss, with a Newey-West (HAC) variance.
+
+    d_t = (y_t - ref_t)^2 - (y_t - model_t)^2, positive when the model is better on day t.
+    H0: E[d_t] = 0. H1 (one-sided): E[d_t] > 0, the model beats the reference.
+    The HAC variance accounts for the autocorrelation of d_t (volatility clustering).
+    maxlags defaults to the Newey-West rule floor(4 (n/100)^(2/9)).
+    Returns (mean of d, HAC t-statistic, one-sided p-value). If the two forecasts are identical
+    (for example Lasso with every coefficient at 0 and the train mean), the test is undefined: (0, nan, nan).
+    """
+    y, a, b = map(np.asarray, (y, p_model, p_ref))
+    d = (y - b) ** 2 - (y - a) ** 2
+    if np.allclose(d, 0):
+        return 0.0, float("nan"), float("nan")
+    if maxlags is None:
+        maxlags = int(np.floor(4 * (len(d) / 100) ** (2 / 9)))
+    res = sm.OLS(d, np.ones_like(d)).fit(cov_type="HAC", cov_kwds={"maxlags": maxlags})
+    t = float(res.tvalues[0])
+    return float(d.mean()), t, float(stats.norm.sf(t))
+
+
+def holm(pvalues, alpha=0.05):
+    """Holm-Bonferroni correction for a family of tests. NaN p-values are left out and returned as NaN.
+    Returns (adjusted p-values, reject H0 at level alpha)."""
+    p = np.asarray(pvalues, dtype=float)
+    ok = ~np.isnan(p)
+    adj, rej = np.full(p.shape, np.nan), np.zeros(p.shape, dtype=bool)
+    if ok.any():
+        rej[ok], adj[ok], _, _ = multipletests(p[ok], alpha=alpha, method="holm")
+    return adj, rej
