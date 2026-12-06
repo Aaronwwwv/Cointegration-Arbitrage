@@ -57,3 +57,31 @@ RIGUEUR SCIENTIFIQUE (à appliquer et à vérifier à chaque étape)
 - **Constraints given:** data schema unchanged from P01; leakage boundary (features at t or earlier, every preprocessing step inside a `Pipeline`, a generic lookahead test for engineered features); evaluation against both zero and the train mean, with block-bootstrap intervals; grid-edge check on every selected hyperparameter; one reference paper to be verified before citing it.
 - **What the model returned:** notebooks 03 (AutoML v0.1: engineered features, `SelectKBest`, Ridge, Lasso, LinearSVR, random forest, gradient boosting, classification version, monthly walk-forward), 04 (neural network and ensemble following Krauss, Do and Huck, 2017, relative target), 05 (monthly rolling Engle-Granger with Bonferroni), 06 (single evaluation on 2023-2024 with a cost-adjusted trading rule), and `src/models.py`, `src/walkforward.py`, `src/cointegration.py`.
 - **What we kept, changed or rejected, and why:** kept the protocol. Rejected the first version of the lookahead test (A04), the first LinearSVR grid (A05) and one unsupported sentence (A06). Added a comparison with the train mean on the test period after seeing that every model beating zero did so through the positive drift of 2023-2024. The reference was checked on the publisher's record (DOI 10.1016/j.ejor.2016.10.031) before being cited.
+
+---
+
+### P03. Audit of module 2 and statistical comparison of many model variants
+- **Author:** Maël [NOM DE FAMILLE]
+- **Date:** 2026-12-06 (audit), [DATE] (constrained follow-up)
+- **Tool:** Claude (Anthropic)
+- **Decision at stake:** whether the hyperparameter selections of AutoML v0.1 (module 2) can be trusted, and how to decide that a model beats the zero forecast when 16 variants are compared on the same 251 validation days.
+- **Iteration:** the first request was bare. It gave the repository archive and the two course documents with one instruction (verbatim, original in French): "Dis moi ce qui est déjà fait, ce qui doit encore être fait pour clore la semaine 3. Analyse précise en détail vérifie tout". It named no test, no assumption and no leakage rule. The model returned an inventory of the repository and several flaws, among them the grid-edge check (AI_AUDIT A07), and a Diebold-Mariano function with a Holm correction that it proposed without being asked. Its code had been tested only on synthetic data, because the real prices are not in the repository. Before using that function, we sent the constrained prompt below.
+- **Prompt (verbatim, original in French):**
+```text
+Contexte : src/metrics.py du dépôt Cointegration-Arbitrage. Données : y = log-rendement de JPM en t+1
+sur la validation 2022 (251 jours, index = date de décision t) ; prévisions de 16 variantes alignées
+sur le même index ; référence = prévision nulle.
+Tâche : vérifier les fonctions diebold_mariano (différentiel de pertes quadratiques, variance de
+Newey-West, p-value unilatérale) et holm, ligne par ligne.
+Contraintes :
+- aucune donnée de 2023-2024 n'est utilisée, et aucun hyperparamètre n'est modifié à partir de ces tests ;
+- hypothèses à vérifier explicitement : stationnarité du différentiel de pertes, autocorrélation
+  (justifier le nombre de retards), taille d'échantillon suffisante pour l'approximation normale ;
+- cas limites : prévisions identiques (différentiel nul), valeurs manquantes ;
+- solution de repli si une hypothèse ne tient pas : correction de Harvey, Leybourne et Newbold (1997)
+  pour petit échantillon, ou bootstrap par blocs déjà présent dans metrics.py ;
+- ne donne aucun résultat chiffré : je l'exécute moi-même.
+```
+- **Constraints given:** data schema (forecasts indexed by decision date t, target at t+1, 251 days), leakage boundary (no test data, no tuning from these tests), assumptions to check (stationarity and autocorrelation of the loss differential, normal approximation), edge cases, fallback procedures.
+- **What the model returned:** [TO FILL: summary of the real answer, for example which assumptions it checked, what it said about the number of lags, whether it found an error in the code.]
+- **What we kept, changed or rejected, and why:** [TO FILL. Kept: the corrected `on_grid_edge`, after checking by hand that it flags the edge values listed in A07. Then, for the Diebold-Mariano function and the Holm correction: what you kept, what you changed after the follow-up, what you rejected.]
