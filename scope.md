@@ -4,7 +4,7 @@
 
 Using only information available at the close of day t, can the recent returns of nine large US banks forecast the log-return of JPMorgan Chase (JPM) on day t+1 with a smaller squared error than a constant forecast?
 
-Bank stocks share a sector and a market factor, so their returns move together on the same day. If part of this co-movement is lagged, a trader or a risk desk could use yesterday's moves of the other banks to anticipate JPM. Relative-value and pairs trading (Gatev, Goetzmann and Rouwenhorst, 2006) rely on the same idea.
+Bank stocks share a sector and a market factor, so their returns move together on the same day. If part of this co-movement comes with a lag, a trader or a risk desk could use yesterday's moves of the other banks to anticipate JPM. Relative-value and pairs trading (Gatev, Goetzmann and Rouwenhorst, 2006) rest on the same idea.
 
 ## Users and use
 
@@ -36,7 +36,7 @@ No random split. Every scaler and selection step is fitted on training data only
 
 ## Success criterion
 
-A model counts as useful if its gain in mean squared error over the reference forecast (zero, then the training mean) has a 95% block-bootstrap interval that excludes 0. Finding no such model is an acceptable answer, as long as the evidence is reported with its uncertainty.
+A model counts as useful if its gain in mean squared error over the reference forecast (zero, then the training mean) has a 95% block-bootstrap interval that excludes 0. If no model passes this test, that is still a valid answer, provided we report it with its uncertainty.
 
 ## Out of scope
 
