@@ -15,7 +15,7 @@ python -m venv .venv
 # Windows: .\.venv\Scripts\Activate.ps1    Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 python src/download_data.py          # writes data/raw/prices.csv and metadata.json
-jupyter notebook notebooks/          # run 01 to 07 in order (03 and 04 write results/*.json used by 06)
+jupyter notebook notebooks/          # run 01 to 08 in order (03 and 04 write results/*.json used by 06)
 ```
 
 Yahoo Finance data can be revised over time: on 2026-11-24 it already returned no history for BK. All results in the notebooks and the report use the snapshot committed in `data/raw/` (downloaded 2026-11-24 23:03 UTC, yfinance 1.8.0, SHA-256 of `prices.csv`: `c86526a32cb1af6d55f9aadd59616f3a806720fa68ab8a6047d2f2637123dc7b`). Do not re-run `src/download_data.py` to reproduce the results. Run it only to build a new dataset, and expect different numbers. The Moodle archive includes the same two files.
@@ -34,6 +34,7 @@ No model beats a constant forecast equal to the training mean on the held-out pe
 - `notebooks/05_rolling_cointegration.ipynb` monthly rolling Engle-Granger pair selection
 - `notebooks/06_final_test.ipynb` single evaluation on 2023-2024, trading rule with costs
 - `notebooks/07_independent_checks.ipynb` recomputation of the `sector_lag*` columns and network grid extended beyond its edge (training period only)
+- `notebooks/08_model_comparison.ipynb` every model on the same days with error, direction and risk metrics; writes the comparison tables in `report/tables/` and `results/`
 - `results/` hyperparameters frozen before the test period
 - `report/` LaTeX report (`Report_Group_XX.tex`, compiled PDF) and figures
 - `ai_governance/` contributions, prompt log, AI audit
