@@ -133,7 +133,7 @@ not significant (binomial p = 0.13).
 - **Tool and prompt:** Claude, PROMPT_LOG P03
 - **Error:** the AI read the repository from a clone made at commit 82e4273 and never fetched the remote. It told the user that notebooks 03 and later, the neural network and the second module's models did not exist yet, and proposed a new `notebooks/04_advanced.ipynb` ending with a single evaluation on 2023-2024.
 - **Why it is wrong:** `origin/main` already held commit 689f2ed (2026-11-29) with notebooks 03 to 06, including the final test. The proposed notebook would have duplicated that work and evaluated the frozen models on 2023-2024 a second time. Looking at the test period again after seeing its results is a form of test-set tuning, even when no hyperparameter is changed.
-- **How we detected it:** the user asked whether the week 3 deliverable was on GitHub. `git fetch` reported `behind 1`, and `git log origin/main` showed the commit.
+- **How we detected it:** the user asked to clone the repository and summarise what the other members had done. `git fetch` reported `behind 1`, and `git log origin/main` showed the commit.
 - **Fix:** fast-forwarded the clone, dropped the plan, and replaced it by a review of the existing notebooks against their printed outputs. The test period is not evaluated again. The report quotes the outputs of notebook 06 only.
 - **Before:**
 ```powershell

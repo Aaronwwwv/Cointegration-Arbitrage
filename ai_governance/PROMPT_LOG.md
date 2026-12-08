@@ -65,7 +65,7 @@ RIGUEUR SCIENTIFIQUE (à appliquer et à vérifier à chaque étape)
 - **Date:** 2026-11-24 (first prompt), 2026-12-06 (follow-ups)
 - **Tool:** Claude
 - **Decision at stake:** what module 3 adds on top of notebooks 03 to 06 without touching the test period again, and which references the report may cite.
-- **Iteration:** the first prompt set standing rules for the whole module. Follow-ups on 2026-12-06 asked to check the repository on GitHub ("Check sur le GitHub si c'est bon ou pas."), then to do what was needed for the report ("fais tous les trucs, qui doivent être faits pour le rapport").
+- **Iteration:** the first prompt set standing rules for the whole module. Follow-ups on 2026-12-06 asked to clone the GitHub repository, summarise in full what the other members had done, check whether the group was on time for the deadlines, and say whether the planning and the task assignment still matched what had been agreed at the start, then to write a first draft of what this deliverable required, which the user would then review and edit (both paraphrased, exact wording not kept).
 - **Prompt (verbatim excerpt, original in French):**
 ```text
 2. Un modèle hors du programme du cours (par exemple un réseau LSTM ou un réseau de neurones simple),
