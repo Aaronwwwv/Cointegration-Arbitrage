@@ -21,6 +21,8 @@
 \expandafter\def\csname cp@gatev2006\endcsname{Gatev et al., 2006}
 \expandafter\def\csname ct@krauss2017\endcsname{Krauss et al.\ (2017)}
 \expandafter\def\csname cp@krauss2017\endcsname{Krauss et al., 2017}
+\expandafter\def\csname ct@krauss2016\endcsname{Krauss et al.\ (2016)}
+\expandafter\def\csname cp@krauss2016\endcsname{Krauss et al., 2016}
 \expandafter\def\csname ct@kunsch1989\endcsname{K\"unsch (1989)}
 \expandafter\def\csname cp@kunsch1989\endcsname{K\"unsch, 1989}
 \expandafter\def\csname ct@engle1987\endcsname{Engle and Granger (1987)}
@@ -74,7 +76,7 @@ which is positive when the model is better. Its 95\% interval comes from a circu
 
 \paragraph{Tree ensembles.} A random forest of 100 trees and histogram-based gradient boosting.
 
-\paragraph{Neural network (outside the course).} A feed-forward network with two or three hidden ReLU layers, trained with Adam and an L2 penalty \texttt{alpha}, on standardised inputs and a standardised target. This follows the deep feed-forward network of \citet{krauss2017}, who train it together with gradient-boosted trees and random forests on S\&P~500 stocks and combine the three in a simple ensemble. Scikit-learn's early stopping holds out a random 10\% of the training rows, which would mix dates, so it is switched off and the number of epochs is chosen by time-series cross-validation. We did not implement a recurrent network (LSTM). The paper's network is feed-forward, the dataset has about 1\,700 training rows, and the scikit-learn implementation avoids a new dependency.
+\paragraph{Neural network (outside the course).} A feed-forward network with two or three hidden ReLU layers, trained with Adam and an L2 penalty \texttt{alpha}, on standardised inputs and a standardised target. This follows the deep feed-forward network of \citet{krauss2017}, who train it together with gradient-boosted trees and random forests on S\&P~500 stocks and combine the three in an ensemble. In the working-paper version \citep{krauss2016}, the ensemble is the equal-weighted average of the three forecasts, which is the rule we use. Scikit-learn's early stopping holds out a random 10\% of the training rows, which would mix dates, so it is switched off and the number of epochs is chosen by time-series cross-validation. We did not implement a recurrent network (LSTM). The paper's network is feed-forward, the dataset has about 1\,700 training rows, and the scikit-learn implementation avoids a new dependency.
 
 \paragraph{Ensemble.} The equal-weight average of the forecasts of the network, gradient boosting and the random forest for the raw target, and of Ridge, gradient boosting and the network for the relative target. Averaging shrinks forecasts toward a common value and reduces variance. It cannot add a signal that no member has.
 
@@ -88,7 +90,7 @@ The study has one target stock, one validation year and one test period of two y
 
 \subsection{Data}
 
-Daily adjusted closing prices (split and dividend adjusted) were downloaded with \texttt{yfinance} 1.8.0 for 2015-01-02 to 2024-12-31, which gives 2\,516 trading days and 10 series (Figure~\ref{fig:prices}). The download script \texttt{src/download\_data.py} records the download date and the library version in \texttt{data/raw/metadata.json}, since Yahoo Finance data can be revised.
+Daily adjusted closing prices (split and dividend adjusted) were downloaded with \texttt{yfinance} 1.8.0 for 2015-01-02 to 2024-12-31, which gives 2\,516 trading days and 10 series (Figure~\ref{fig:prices}). Every result uses the same snapshot, downloaded on 2026-11-24 and versioned in \texttt{data/raw/} with its SHA-256 checksum, because a new download can return revised prices. The download script \texttt{src/download\_data.py} records the download date and the library version in \texttt{data/raw/metadata.json}, since Yahoo Finance data can be revised.
 
 \begin{figure}[htbp]
 \centering
@@ -138,7 +140,7 @@ The test period is used once, in notebook 06, with models and hyperparameters wr
 
 \subsection{Implementation and hyperparameters}
 
-All code is Python 3.12 with the pinned versions in \texttt{requirements.txt} (scikit-learn 1.5.1, statsmodels 0.14.2, pandas 2.2.2, numpy 1.26.4, among others). The seed is 42 everywhere, paths are relative, and notebooks 01 to 07 run in order. Table~\ref{tab:hyper} lists the selected values. Each search checks whether a selected value sits at the edge of its grid.
+All code is Python 3.12 with the pinned versions in \texttt{requirements.txt} (scikit-learn 1.5.1, statsmodels 0.14.2, pandas 2.2.2, numpy 1.26.4, among others). The seed is 42 everywhere, paths are relative, and notebooks 01 to 07 run in order. Table~\ref{tab:hyper} lists the selected values. Each search checks whether a selected value sits at the edge of its grid. The first version of this check skipped every grid of two values, so the edges of the tree models went unreported. After the correction, the searches of Lasso, random forest and gradient boosting were re-run with grids extended beyond the edge (notebook 03, section 7). Every new selection is again more regularised and again on an edge: stumps with a learning rate of 0.005 and leaves of 500 days for gradient boosting, depth 2 and 30\% of the features for the random forest, two selected variables and zero coefficients for the Lasso. We stopped extending the grids there. The test period was evaluated once with the first selections, which are those of Table~\ref{tab:hyper}.
 
 \begin{table}[htbp]
 \centering\small
@@ -308,7 +310,7 @@ Always long JPM vs peers & 0.132 & 0.166 & 0.79 [$-0.43$, 1.96] & 0.130 & 0.002 
 
 \subsection{Number of comparisons}
 
-Notebook 03 compares 10 regression variants and 4 classification variants on 2022, and notebook 06 evaluates 6 models on the test period. We did not apply a formal correction to each interval. We used the rule that an interval excluding zero is necessary but not sufficient, and no model met even the necessary condition against the train mean.
+On 2022, notebook 03 compares 16 regression variants (five model types, single fit and walk-forward, first grids and, for three of them, extended grids). Besides the bootstrap intervals, each variant is compared with the zero forecast by a one-sided Diebold--Mariano test on the squared-error differential, with a Newey--West variance, and the $p$-values are adjusted with the Holm procedure. Every mean loss differential is negative, the smallest unadjusted $p$-value is 0.766 (Lasso) and every Holm-adjusted $p$-value is 1.0. The extended grids make the forecasts closer to constant and the $R^2$ less negative (random forest from $-1.56\%$ to $-0.64\%$, gradient boosting from $-1.38\%$ to $-0.81\%$ with a single fit) without any interval excluding zero. Notebook 06 evaluates 6 models on the test period, and no model beats the train mean there, so a correction would not change the conclusion.
 
 \section{Discussion and conclusion}
 
@@ -316,7 +318,7 @@ Notebook 03 compares 10 regression variants and 4 classification variants on 202
 
 \paragraph{Why the test period looks better.} In 2023--2024 JPM rose on 57.1\% of days. Any forecast that is positive on most days has a lower squared error than zero. A comparison against zero alone would have declared two models successful.
 
-\paragraph{What this does not show.} The results concern one stock, ten surviving banks, and two market regimes that include the March 2023 bank failures. The paper that motivates our network and ensemble uses a cross-section of 500 stocks \citep{krauss2017}, and its authors report that profits decline in the later years of their sample. Our setting is a much weaker test of the method than theirs. A multi-day horizon for the spread, as in \citet{gatev2006}, was not tested, since the signal here is one day ahead. Intraday data, more targets, a recurrent network and a correction for multiple testing across all variants would be the next steps.
+\paragraph{What this does not show.} The results concern one stock, ten surviving banks, and two market regimes that include the March 2023 bank failures. The paper that motivates our network and ensemble uses a cross-section of 500 stocks \citep{krauss2017}, and its authors report that profits decline in the later years of their sample. Our setting is a much weaker test of the method than theirs. A multi-day horizon for the spread, as in \citet{gatev2006}, was not tested, since the signal here is one day ahead. Intraday data, more targets and a recurrent network would be the next steps.
 
 \section*{Use of AI tools}
 
@@ -334,6 +336,9 @@ Gatev, E., Goetzmann, W.~N. and Rouwenhorst, K.~G. (2006). Pairs trading: perfor
 
 \bibitem{krauss2017}
 Krauss, C., Do, X.~A. and Huck, N. (2017). Deep neural networks, gradient-boosted trees, random forests: statistical arbitrage on the S\&P 500. \emph{European Journal of Operational Research}, 259(2), 689--702. doi:10.1016/j.ejor.2016.10.031.
+
+\bibitem{krauss2016}
+Krauss, C., Do, X.~A. and Huck, N. (2016). Deep neural networks, gradient-boosted trees, random forests: statistical arbitrage on the S\&P 500. \emph{FAU Discussion Papers in Economics}, No.~03/2016, Friedrich-Alexander-Universit\"at Erlangen-N\"urnberg.
 
 \bibitem{kunsch1989}
 K\"unsch, H.~R. (1989). The jackknife and the bootstrap for general stationary observations. \emph{The Annals of Statistics}, 17(3), 1217--1241. doi:10.1214/aos/1176347265.
