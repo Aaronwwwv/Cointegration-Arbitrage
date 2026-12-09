@@ -195,3 +195,22 @@ if v == min(nums) or (v == max(nums) and not has_extra):
     edges.append(k)
 ```
 - **Impact on results:** the extended searches select edge values again, mostly on the side of more regularisation (Lasso k = 2, with both coefficients set to 0; random forest depth 2, 30% of features, leaves of 500 days; gradient boosting stumps with learning rate 0.005 and leaves of 500 days, but 300 iterations, the largest value tried), so the forecasts move closer to a constant. R² against zero on 2022: random forest -1.56% to -0.64% (single fit) and -1.25% to -0.67% (walk-forward), gradient boosting -1.38% to -0.81% and -1.33% to -0.89%, Lasso unchanged at -0.39%. No MSE-gain interval excludes 0, and the Diebold-Mariano test with Holm correction rejects nothing (smallest one-sided p-value 0.766). The conclusion "no model beats the zero forecast on 2022" holds. The 2023-2024 test was not reopened.
+
+### A10. Turnover read as a share of days with a position change
+- **Author:** Ruben Salaun
+- **Date:** 2026-12-09
+- **Tool and prompt:** Claude, PROMPT_LOG P05
+- **Error:** in the first draft of the trading paragraph, the model wrote that gradient boosting "changes position on 0.54 days in one on average", reading the column `avg_daily_turnover` of notebook 08 as the share of days on which the position changes.
+- **Why it is wrong:** `strategy_stats` in `src/metrics.py` defines the turnover as the mean of the absolute change of position, `np.abs(np.diff(np.concatenate([[0.0], position])))`. A switch from +1 to -1 counts as 2, so a turnover of 0.545 means a switch on about 27% of days, half of what the sentence said. The same reading would have doubled the trading frequency of every rule in the comparison.
+- **How we detected it:** on rereading the draft, the sentence did not match the cost formula of the same function (`turnover * legs * cost_bps`), which charges 5 bp per unit of position change. We read the definition in `src/metrics.py`.
+- **Fix:** the sentence now gives the turnover as a number, and the report states its definition next to the cost.
+- **Before:**
+```latex
+Gradient boosting changes position on 0.54 days in one on average and loses part of the return to costs (Sharpe 0.90).
+```
+- **After:**
+```latex
+Turnover is the average absolute change of position per day, so a switch from long to short counts as 2.
+[...] Gradient boosting has an average daily turnover of 0.54 and loses part of the return to costs (Sharpe 0.90).
+```
+- **Impact on results:** none on the metrics. It prevents a wrong description of how often the rules trade.
