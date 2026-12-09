@@ -12,6 +12,7 @@
 \graphicspath{{figures/}}
 \setlength{\parskip}{0.5em}
 \setlength{\parindent}{0pt}
+\setlength{\belowcaptionskip}{4pt}
 \newcommand{\toprule}{\hline\hline}
 \newcommand{\midrule}{\hline}
 \newcommand{\bottomrule}{\hline\hline}
@@ -41,7 +42,7 @@ ESILV, Machine Learning 2026, Group XX}
 \maketitle
 
 \begin{abstract}
-We test whether the daily log-returns of nine large US banks, known at the close of day $t$, help to forecast the log-return of JPMorgan Chase (JPM) on day $t+1$. We use adjusted closing prices of ten banks from 2015 to 2024: models are fitted on 2015--2021, tuned on 2022 and evaluated once on 2023--2024. Each model is compared with a constant forecast, and each difference comes with a 95\% block-bootstrap interval. On the test period, no model beats the historical mean with an interval that excludes zero. The models that beat a zero forecast on 2023--2024 owe it to the upward drift of JPM over those two years.
+We test whether the daily log-returns of nine large US banks, known at the close of day $t$, help to forecast the log-return of JPMorgan Chase (JPM) on day $t+1$. We use adjusted closing prices of ten banks from 2015 to 2024: models are fitted on 2015--2021, tuned on 2022 and evaluated once on 2023--2024. Each model is compared with two constant forecasts, zero and the training mean, on three groups of metrics: the size of the error, the direction of the next move and the Sharpe ratio of a daily trading rule after costs. Error differences come with 95\% block-bootstrap intervals and Diebold--Mariano tests, adjusted for the number of models with the Holm procedure. On the test period, no model has a smaller error than the historical mean (every adjusted $p$-value is at least 0.87). Two models beat the zero forecast before the correction and none after it, and their advantage comes from the upward drift of JPM in 2023--2024. The best balanced accuracy is 0.528, and the best trading rule has a Sharpe ratio of 1.48 against 1.43 for holding JPM, with intervals that overlap almost entirely.
 \end{abstract}
 
 \section{Business scope}
@@ -84,7 +85,7 @@ which is positive when the model is better. We compute its 95\% interval with a 
 
 \subsection{Limitations of the approach}
 
-Our sample has one target stock, one validation year and a two-year test period, so it covers few market regimes. All ten banks still exist today, which creates survivorship bias: banks that failed or were delisted between 2015 and 2024 are missing. BNY Mellon (BK) returned no data, and we replaced it with State Street (STT). Since many models and variants are compared on the same days, some of them may look good by chance; Section~\ref{sec:results} counts these comparisons. Transaction costs only enter the trading simulation of Section~\ref{sec:test}.
+Our sample has one target stock, one validation year and a two-year test period, so it covers few market regimes. All ten banks still exist today, which creates survivorship bias: banks that failed or were delisted between 2015 and 2024 are missing. BNY Mellon (BK) returned no data, and we replaced it with State Street (STT). Since many models and variants are compared on the same days, some of them may look good by chance; Section~\ref{sec:comparison} counts these comparisons. Transaction costs only enter the trading simulation of Section~\ref{sec:test}.
 
 \section{Methodology}
 
@@ -140,7 +141,7 @@ The test period is used once, in notebook 06, and the models and hyperparameters
 
 \subsection{Implementation and hyperparameters}
 
-The code runs on Python 3.12 with the versions pinned in \texttt{requirements.txt} (scikit-learn 1.5.1, statsmodels 0.14.2, pandas 2.2.2, numpy 1.26.4, among others). The seed is 42 everywhere, paths are relative, and notebooks 01 to 07 are run in order. Table~\ref{tab:hyper} lists the selected values. For each search we check whether the selected value sits at the edge of its grid. It did for the Lasso, the random forest and gradient boosting, so we re-ran these three searches with grids extended past the edge (notebook 03, section 7). Each new selection was even more regularised and again on an edge: stumps with a learning rate of 0.005 and leaves of 500 days for gradient boosting, depth 2 and 30\% of the features for the random forest, two selected variables and zero coefficients for the Lasso. We stopped extending the grids at that point. The test period was evaluated once, with the first selections, which are the ones in Table~\ref{tab:hyper}.
+The code runs on Python 3.12 with the versions pinned in \texttt{requirements.txt} (scikit-learn 1.5.1, statsmodels 0.14.2, pandas 2.2.2, numpy 1.26.4, among others). The seed is 42 everywhere, paths are relative, and notebooks 01 to 08 are run in order. Table~\ref{tab:hyper} lists the selected values. For each search we check whether the selected value sits at the edge of its grid. It did for the Lasso, the random forest and gradient boosting, so we re-ran these three searches with grids extended past the edge (notebook 03, section 7). Each new selection was even more regularised and again on an edge: stumps with a learning rate of 0.005 and leaves of 500 days for gradient boosting, depth 2 and 30\% of the features for the random forest, two selected variables and zero coefficients for the Lasso. We stopped extending the grids at that point. The test period was evaluated once, with the first selections, which are the ones in Table~\ref{tab:hyper}.
 
 \begin{table}[htbp]
 \centering\small
@@ -191,7 +192,7 @@ Ridge without 2020 & 0.0188 & $-0.49$ & $-1.71$ [$-6.31$, 2.60] & 0.474 \\
 
 \subsection{Advanced models on 2022}
 
-Table~\ref{tab:adv} reports the models of notebooks 03 and 04 for the raw target, with a single fit on 2015--2021 and, where available, a monthly walk-forward refit during 2022. No interval excludes zero on the positive side. Already on 2015--2021, the cross-validated RMSE of every model is within $7\times10^{-5}$ of the zero forecast (0.01826), so the searches pick strong regularisation everywhere. Refitting every month does not help either, which suggests that there is no signal to track, rather than a signal that drifts.
+Table~\ref{tab:adv} reports the models of notebooks 03 and 04 for the raw target, with a single fit on 2015--2021 and, where available, a monthly walk-forward refit during 2022. No interval excludes zero on the positive side. Already on 2015--2021, the cross-validated RMSE of every model is within $7\times10^{-5}$ of the zero forecast (0.01826), so the searches pick strong regularisation everywhere. Refitting every month does not help either. A signal that drifts over time would gain from monthly refits, so the absence of any gain suggests there is no signal to track.
 
 \begin{table}[htbp]
 \centering\small
@@ -283,23 +284,7 @@ Against the zero forecast, gradient boosting and the ensemble look better (Table
 
 On the relative target the zero forecast has an RMSE of 0.0105. Ridge and the ensemble have $R^2$ of 0.19\% and 0.20\%, gain intervals [$-0.34$, 0.73] and [$-0.35$, 0.74], and a directional accuracy of 55.7\% (binomial $p=0.0061$). Both predict on every day that JPM beats its peers. This amounts to a permanent long-JPM, short-peers position, and its 55.7\% is simply the share of days on which JPM did beat its peers.
 
-\paragraph{Trading simulation.} The rule holds $+1$ if the forecast for $t+1$ is positive and $-1$ otherwise, with a cost of 5 basis points per unit of position change and per leg. Sharpe ratios use $\sqrt{252}$ and the same block bootstrap. In Table~\ref{tab:trade}, the ensemble, long on 91\% of days, cannot be told apart from buying and holding JPM. Gradient boosting trades much more (average turnover 0.54 per day) and loses part of the return to costs.
-
-\begin{table}[htbp]
-\centering\small
-\caption{Strategies on 2023--2024 after costs. The last row holds JPM long and the equal-weight basket of the nine peers short, so it pays two legs of costs.}
-\label{tab:trade}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Strategy & Ann. return & Ann. vol. & Sharpe [95\% interval] & Max. drawdown & Turnover \\
-\midrule
-Buy and hold JPM & 0.315 & 0.221 & 1.43 [0.13, 2.84] & 0.135 & 0.002 \\
-Gradient boosting & 0.198 & 0.221 & 0.90 [$-0.54$, 2.23] & 0.213 & 0.545 \\
-Ensemble & 0.324 & 0.220 & 1.47 [0.26, 2.75] & 0.132 & 0.297 \\
-Always long JPM vs peers & 0.132 & 0.166 & 0.79 [$-0.43$, 1.96] & 0.130 & 0.002 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\paragraph{Trading simulation.} The rule holds $+1$ if the forecast for $t+1$ is positive and $-1$ otherwise, with a cost of 5 basis points per unit of position change and per leg. Sharpe ratios use $\sqrt{252}$ and the same block bootstrap. Turnover is the average absolute change of position per day, so a switch from long to short counts as 2. The ensemble is long on 91\% of days and has a Sharpe ratio of 1.47 [0.26, 2.75], against 1.43 [0.13, 2.84] for buying and holding JPM. Gradient boosting has an average daily turnover of 0.54 and loses part of the return to costs (Sharpe 0.90). Holding JPM long and the equal-weight basket of its nine peers short on every day, which is what the relative-target models amount to, gives a Sharpe ratio of 0.79 [$-0.43$, 1.96] after two legs of costs. Section~\ref{sec:comparison} compares all the trading rules.
 
 \begin{figure}[htbp]
 \centering
@@ -308,17 +293,68 @@ Always long JPM vs peers & 0.132 & 0.166 & 0.79 [$-0.43$, 1.96] & 0.130 & 0.002 
 \label{fig:wealth}
 \end{figure}
 
+\section{Comparative results}
+\label{sec:comparison}
+
+Notebook 08 scores every model on the same days with three groups of metrics: the size of the error, the direction of the next move, and the returns of a trading rule built on the forecasts. It tunes nothing and uses the hyperparameters of Table~\ref{tab:hyper}. On 2022 each model is fitted once on 2015--2021, and on 2023--2024 it is refitted every month as in notebook 06. The regression models are the train mean, Ridge, Lasso, LinearSVR, the random forest, gradient boosting, the network and their ensemble. The classifiers are the logistic regression, a gradient-boosting classifier, a network classifier and the average of the last two. Notebook 04 had declared only Lasso, gradient boosting and the ensemble as test candidates. The test scores of the other models complete the tables and were not used to choose anything.
+
+\subsection{Size of the error against zero and the training mean}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Regression metrics of every model (notebook 08). $R^2$ in \%, gain over the zero forecast in units of $10^{-6}$ with its 95\% block-bootstrap interval, and Diebold--Mariano $p$-value against zero after Holm correction within each period.}
+\label{tab:cmp_reg}
+\resizebox{\textwidth}{!}{\input{tables/comparison_regression}}
+\end{table}
+
+In 2022 every model has a larger squared error than the zero forecast. The $R^2$ against zero goes from $-1.56\%$ for the random forest to $-0.38\%$ for the network, and every Holm-adjusted $p$-value is 1.0 (Table~\ref{tab:cmp_reg}). In 2023--2024 every model beats zero, with an $R^2$ between $+0.57\%$ and $+1.15\%$, because JPM rose on 57\% of days and every forecast is positive on most days. Two unadjusted Diebold--Mariano $p$-values fall below 5\%, 0.027 for the ensemble and 0.037 for gradient boosting. After the Holm correction for the 8 forecasts tested, they become 0.21 and 0.26. The train mean captures the same drift without reading any feature. Against it, the best $R^2$ is $+0.59\%$ (gradient boosting) and every Holm-adjusted $p$-value is at least 0.87.
+
+\subsection{Direction of the next move}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Direction metrics for up days (notebook 08). The regression models are scored on the sign of their forecast, the classifiers on a probability threshold of 0.5. AUC needs a forecast that varies, so it is missing for constant forecasts.}
+\label{tab:cmp_dir}
+\resizebox{\textwidth}{!}{\input{tables/comparison_direction}}
+\end{table}
+
+We read the balanced accuracy and the Matthews correlation coefficient (MCC) first, because a forecast that never changes its answer scores 0.5 and 0 on them. F1 and F2 do not have this property. They are computed on up days and weigh recall, which equals 1 for a forecast of an up day every day. In Table~\ref{tab:cmp_dir}, ``always up'' has the best F2 in both periods (0.818 in 2022 and 0.869 in 2023--2024), and every forecast that predicts an up day on every day has the same F2, so a high F2 says nothing about skill here. The best MCC is 0.064 and the best balanced accuracy 0.528, both in 2023--2024, for the average of the two classifiers and for the gradient-boosting classifier. In 2022 no MCC reaches 0.06. The AUC stays between 0.44 and 0.53, and the Brier scores of the classifiers, between 0.248 and 0.252, are those of a probability close to 0.5 on every day.
+
+\subsection{Returns of a daily trading rule after costs}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Trading rules on 2023--2024 after 5 basis points of cost per unit of position change (notebook 08). Annual return and volatility, Sharpe ratio with its 95\% block-bootstrap interval, Sortino and Calmar ratios, maximum drawdown and average daily turnover.}
+\label{tab:cmp_risk}
+\resizebox{\textwidth}{!}{\input{tables/comparison_risk_test}}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{comparison_r2_sharpe.png}
+\caption{Left, $R^2$ against the zero forecast of every regression model in 2022 and 2023--2024. Right, Sharpe ratio of every trading rule on 2023--2024 after costs, with its 95\% block-bootstrap interval. The dashed line is buying and holding JPM.}
+\label{fig:cmp}
+\end{figure}
+
+Buying and holding JPM has a Sharpe ratio of 1.43 [0.13, 2.84] (Table~\ref{tab:cmp_risk}). The network and the logistic regression have exactly the same figures because they are long on every day. The two best rules, the average of the two classifiers (1.48) and the regression ensemble (1.47), are within 0.05 of buy-and-hold, and their intervals cover almost the same range (Figure~\ref{fig:cmp}). The rules that change position more often lose more to costs and to wrong calls, for instance gradient boosting with a turnover of 0.54 per day and a Sharpe ratio of 0.90, and LinearSVR with 0.50 per day and 0.06. The Sortino and Calmar ratios change the order only among buy-and-hold and the two ensembles, which stay close on every measure. Eleven rules are compared on the same 501 days, so the best Sharpe ratio in the table is biased upwards.
+
+\subsection{Model search and grid-edge audit of notebook 03}
+
+\input{sections/module2_comparison}
+
 \subsection{Number of comparisons}
 
-On 2022, notebook 03 compares 16 regression variants (five model types, single fit and walk-forward, first grids and, for three of them, extended grids). Besides the bootstrap intervals, each variant is compared with the zero forecast by a one-sided Diebold--Mariano test on the squared-error differential, with a Newey--West variance, and the $p$-values are adjusted with the Holm procedure. Every mean loss differential is negative, the smallest unadjusted $p$-value is 0.766 (Lasso) and every Holm-adjusted $p$-value is 1.0. The extended grids make the forecasts closer to constant and the $R^2$ less negative (random forest from $-1.56\%$ to $-0.64\%$, gradient boosting from $-1.38\%$ to $-0.81\%$ with a single fit) without any interval excluding zero. On the test period, notebook 06 evaluates 6 models and none beats the train mean, so a correction would not change the conclusion.
+The 16 variants of notebook 03 above are tested together on 2022 with the Holm correction. Notebook 08 applies it again within each period and for each reference. On the test period, two forecasts beat zero before the correction and none after it, and no model beats the train mean in either case.
 
 \section{Discussion and conclusion}
 
+\paragraph{What the three groups of metrics show.} The ranking of the models differs between the three groups of metrics, while each group gives the same answer to our question. On the test period, no model has a smaller error than the historical mean, and the two that beat zero lose their significance after the Holm correction. The best MCC is 0.064, and the best F2 belongs to a forecast of an up day on every day. The best trading rules stay within 0.05 of the Sharpe ratio of buy-and-hold. A model would have to beat the train mean on at least one of these groups before its features could be said to carry information.
+
 \paragraph{Why the models fail.} We find no usable signal at a daily horizon, and three observations point the same way. First, on the training period the cross-validated errors of all models are within a few units of $10^{-5}$ of the zero forecast, so there was little to learn before any test period was used. Second, the one pattern that looked like a signal, the negative lag-one correlation, comes from 2020 and disappears in 2022 (Table~\ref{tab:base}). Third, pair selection by rolling cointegration is close to what chance would produce, and the one-day mean reversion of the spread has the wrong sign. This fits weak-form efficiency for very liquid large caps at a daily horizon \citep{fama1970}. In other equity settings too, out-of-sample forecasts rarely beat a historical mean, for instance for the equity premium \citep{welch2008}.
 
-\paragraph{Why the test period looks better.} In 2023--2024 JPM rose on 57.1\% of days, so any forecast that is positive on most days has a lower squared error than zero. Had we compared only against zero, we would have called two models successful.
+\paragraph{Why the test period looks better.} In 2023--2024 JPM rose on 57.1\% of days, so any forecast that is positive on most days has a lower squared error than zero. Had we compared only against zero and without a correction for the number of models, we would have called two models successful.
 
-\paragraph{What this does not show.} The results cover one stock, ten banks that survived, and two market regimes, one of which includes the March 2023 bank failures. The paper behind our network and ensemble \citep{krauss2017} uses a cross-section of 500 stocks, and its authors report that profits decline in the later years of their sample, so our setting is a much weaker test of their method. We did not test a multi-day horizon for the spread, as in \citet{gatev2006}, because our signal is one day ahead. Intraday data, more targets and a recurrent network would be the natural next steps.
+\paragraph{What this does not show.} The results cover one stock, ten banks that survived, and two market regimes, one of which includes the March 2023 bank failures. The paper behind our network and ensemble \citep{krauss2017} uses a cross-section of 500 stocks, and its authors report that profits decline in the later years of their sample, so our setting is a much weaker test of their method. We did not test a multi-day horizon for the spread, as in \citet{gatev2006}, because our signal is one day ahead. Intraday data, other targets and a recurrent network remain untested.
 
 \section*{Use of AI tools}
 
