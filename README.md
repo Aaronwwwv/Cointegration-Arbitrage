@@ -42,5 +42,5 @@ The page is `docs/index.html`. `docs/build_data.py` rebuilds `docs/data.json` fr
 - `notebooks/07_independent_checks.ipynb` recomputation of the `sector_lag*` columns and network grid extended beyond its edge (training period only)
 - `notebooks/08_model_comparison.ipynb` every model on the same days with error, direction and risk metrics; writes the comparison tables in `report/tables/` and `results/`
 - `results/` hyperparameters frozen before the test period
-- `report/` LaTeX report (`Report_Group_XX.tex`, compiled PDF) and figures
+- `report/` LaTeX report (`Report_Group_10.tex`, compiled PDF) and figures
 - `ai_governance/` contributions, prompt log, AI audit
