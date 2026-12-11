@@ -24,6 +24,12 @@ Yahoo Finance data can be revised over time: on 2026-11-24 it already returned n
 
 No model beats a constant forecast equal to the training mean on the held-out period 2023-2024 (all MSE-gain intervals against the train mean contain 0). Models that beat the zero forecast do so through the positive drift of JPM in 2023-2024. See notebook 06.
 
+## Dashboard
+
+Interactive dashboard used for the defense: https://aaronwwwv.github.io/Cointegration-Arbitrage/
+
+The page is `docs/index.html`. `docs/build_data.py` rebuilds `docs/data.json` from `src/` and `results/` with the frozen parameters (walk-forward forecasts on 2023-2024, the leakage demo on 2022, weekly prices).
+
 ## Layout
 
 - `src/` download script, configuration, feature construction, metrics

@@ -138,3 +138,21 @@ Contraintes :
 - **Constraints given:** numbers copied only from executed outputs of notebooks 01 to 08 and from `results/`; notebooks of other members not modified; the paragraph declaring AI use kept; no em dashes, no decorative bold, headings that state the content of the section.
 - **What the model returned:** section 5 "Comparative results" (three tables of notebook 08, the R² and Sharpe figure, one subsection per group of metrics, the former "Number of comparisons" merged in, and `\InputIfFileExists{sections/module2_comparison}`, replaced by `\input` once the file was on `main`); a new abstract and a new first paragraph of the discussion; a script that matched every decimal number of the report against the outputs of notebooks 01 to 08 and the files of `results/` (258 numbers, one not found: "Python 3.12", which comes from the README), then a manual check of the integers and percentages.
 - **What we kept, changed or rejected, and why:** kept the structure and the order of the metrics (balanced accuracy and MCC before F1 and F2). Rejected two sentences of the first draft: one described the turnover of gradient boosting as a share of days with a position change (AI_AUDIT A10), the other named only the network and the logistic regression as sharing the F2 of "always up", while every forecast that predicts an up day on every day shares it, the train mean and Lasso included. Wrote 0.50 for the turnover of LinearSVR where section 6 of notebook 08 says 0.51 (the value in `results/comparison_risk_test.csv` is 0.505). Corrected "notebooks 01 to 07" to "01 to 08". Removed the trading table of section 4.5, which repeated rows of the new risk table, and kept its "long JPM, short peers" row in the text.
+
+---
+
+### P06. Defense dashboard
+- **Author:** Aaron Dinguirard
+- **Date:** 2026-12-11
+- **Tool:** Claude (Anthropic)
+- **Decision at stake:** how to show the results live during the defense without changing any number of the report.
+- **Iteration:** three rounds on the look of the page (dark theme, menu, transitions, hover on the charts). The data and the computations did not change between rounds.
+- **Prompt (verbatim excerpt, original in French):**
+```text
+Fais un dashboard pour la soutenance, avec des boutons cliquables pour montrer les résultats en direct.
+Garde les données et les démos : fuite, bascule de référence, curseur de frais, choix de la métrique,
+corrélation avec ou sans 2020, prix.
+```
+- **Constraints given:** every number shown comes from the frozen parameters in `results/` and from the code in `src/`; no new model and no new tuning; the test period used as in notebook 08.
+- **What the model returned:** `docs/index.html` (one page, charts drawn in the browser) and `docs/build_data.py`, which writes `docs/data.json` from the walk-forward forecasts of notebook 08 and the 2022 leakage demo of notebook 02.
+- **What we kept, changed or rejected, and why:** kept the page after checking that it gives back the numbers of the report (R² of gradient boosting against zero 1.15 %, R² of the cheating model 0.83, buy and hold wealth 1.427, best MCC 0.064). Rebuilt `docs/data.json` from a clean run of `docs/build_data.py`: the file is byte for byte the same. Rejected a first version with long sentences on every section: the page only carries numbers and short labels, the explanations are given orally.
